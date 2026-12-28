@@ -51,6 +51,7 @@
     if (!phone(p.phone)) e.phone = '電話不對，例如 0912345678';
     if (!mailOk(p.email)) e.email = 'Email 格式不對';
     if (p.oldCard && !cardNo(p.oldCard)) e.oldCard = '卡號不對，例如 R000123';
+    if (p.newCard && !cardNo(p.newCard)) e.newCard = '卡號不對，例如 R000123';
     return e;
   }
 
@@ -60,15 +61,18 @@
   const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
   function sum(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return pad(h.toString(16), 8); }
   function encodeVoucher(p) {
-    const body = b64(new TextEncoder().encode(JSON.stringify([p.rid, p.at, p.name, p.birth, p.idKind, p.idNo, p.phone, p.email || '', p.oldCard || '', p.addr || '', p.job || '', p.edu || ''])));
+    const body = b64(new TextEncoder().encode(JSON.stringify([p.rid, p.at, p.name, p.birth, p.idKind, p.idNo, p.phone, p.email || '', p.oldCard || '', p.addr || '', p.job || '', p.edu || '', p.newCard || ''])));
     return HEAD + body + '.' + sum(body);
   }
+  // 查詢憑證：只有姓名、生日、末四碼，給前台手機比對用
+  const encodeAsk = p => { const b = b64(new TextEncoder().encode(JSON.stringify([p.name || '', p.birth, p.last4]))); return 'HYQ1.' + b + '.' + sum(b); };
+  function decodeAsk(s) { const m = /^HYQ1\.([\w-]+)\.([0-9a-f]{8})$/.exec(s); if (!m || sum(m[1]) !== m[2]) return null; try { const [name, birth, last4] = JSON.parse(new TextDecoder().decode(unb64(m[1]))); return birthOk(birth) && /^\d{4}$/.test(last4) ? { name: String(name).slice(0, 40), birth, last4 } : null; } catch { return null; } }
   function decodeVoucher(s) {
     const m = /^HYK1\.([\w-]+)\.([0-9a-f]{8})$/.exec(s);
     if (!m || sum(m[1]) !== m[2]) return null;
     try {
-      const [rid, at, name, birth, idKind, idNo, ph, email, oldCard, addr, job, edu] = JSON.parse(new TextDecoder().decode(unb64(m[1])));
-      const p = { rid, at, name, birth, idKind, idNo, phone: ph, email, oldCard, addr, job: JOBS.includes(job) ? job : '', edu: EDUS.includes(edu) ? edu : '' };
+      const [rid, at, name, birth, idKind, idNo, ph, email, oldCard, addr, job, edu, newCard] = JSON.parse(new TextDecoder().decode(unb64(m[1])));
+      const p = { rid, at, name, birth, idKind, idNo, phone: ph, email, oldCard, addr, job: JOBS.includes(job) ? job : '', edu: EDUS.includes(edu) ? edu : '', newCard: cardNo(newCard) };
       const e = checkPerson(p); if (!p.addr) delete e.addr; // 兩頁可以分開更新，舊版登記頁沒有地址也收
       return /^[0-9a-f]{16}$/.test(rid) && Object.keys(e).length === 0 ? p : null;
     } catch { return null; }
@@ -94,5 +98,5 @@
   }
   const expiry = (m, days) => addDays(m.appliedAt, days);
   const mask = s => { s = String(s || ''); return s.length < 7 ? s : s.slice(0, 3) + '•'.repeat(s.length - 6) + s.slice(-3); };
-  g.Rules = { TYPES, JOBS, EDUS, looksCard, pad, day, time, uid, addDays, cardNo, idOk, phone, checkPerson, roc, encodeVoucher, decodeVoucher, parseScan, expiry, mask };
+  g.Rules = { TYPES, JOBS, EDUS, looksCard, pad, day, time, uid, addDays, cardNo, idOk, phone, checkPerson, roc, encodeVoucher, decodeVoucher, encodeAsk, decodeAsk, parseScan, expiry, mask };
 })(window);

@@ -95,11 +95,11 @@ function init() {
   setDisplay('READY', 'waiting');
   addSystemLog('前端已啟動');
   drawQr(document.getElementById('pairingQr'), 'GATELINK_PAIRING_ACTION');
-  Cards.init();
+  Cards.init(); Boss.init();
   state.uiReady = true;
 
   closeKeyboardModal();
-  openEntrySelection();
+  continueAsMobile(); // 只有手機版：開起來就是掃票，管理都在 alphaUMa
 
   loadGujiRedeemData();
   loadAgencyAesBootstrap(true, true);
@@ -137,16 +137,6 @@ function cacheDom() {
   els.confirmKeyboardBtn = document.getElementById('confirmKeyboardBtn');
   els.keyboardTestInput = document.getElementById('keyboardTestInput');
 
-  els.entryModal = document.getElementById('entry-modal');
-  els.entrySelectPage = document.getElementById('entrySelectPage');
-  els.entryDesktopPage = document.getElementById('entryDesktopPage');
-  els.enterMobileBtn = document.getElementById('enterMobileBtn');
-  els.enterDesktopBtn = document.getElementById('enterDesktopBtn');
-  els.entryBackBtn = document.getElementById('entryBackBtn');
-  els.desktopLoginBtn = document.getElementById('desktopLoginBtn');
-  els.desktopAccountInput = document.getElementById('desktopAccountInput');
-  els.desktopPasswordInput = document.getElementById('desktopPasswordInput');
-  els.entryMessage = document.getElementById('entryMessage');
   els.todayVisitorCount = document.getElementById('todayVisitorCount');
   els.todayVisitorChip = document.getElementById('todayVisitorChip');
   els.ticketSummaryModal = document.getElementById('ticketSummaryModal');
@@ -216,12 +206,6 @@ function bindEvents() {
   els.confirmKeyboardBtn?.addEventListener('click', confirmKeyboard);
   els.qrFileInput?.addEventListener('change', handleImageScan);
 
-  els.enterMobileBtn?.addEventListener('click', continueAsMobile);
-  els.enterDesktopBtn?.addEventListener('click', showDesktopLoginForm);
-  els.entryBackBtn?.addEventListener('click', backToEntrySelection);
-  els.desktopLoginBtn?.addEventListener('click', submitDesktopLogin);
-  els.desktopAccountInput?.addEventListener('keydown', handleDesktopLoginEnter);
-  els.desktopPasswordInput?.addEventListener('keydown', handleDesktopLoginEnter);
 
   state.scannerCloseBtnEl?.addEventListener('click', closeCameraScanner);
 
@@ -254,13 +238,12 @@ function bindEvents() {
 }
 
 function handleDocumentClick(event) {
-  if (els.entryModal?.classList.contains('active')) return;
   if (els.keyboardModal?.classList.contains('active')) return;
   if (els.pairingModal?.classList.contains('active')) return;
   if (els.ticketSummaryModal?.classList.contains('active')) return;
   if (state.scannerModalEl?.classList.contains('active')) return;
   if (event.target === els.keyboardTestInput) return;
-  if (Cards.open()) return;
+  if ((Cards.open() || Boss.open())) return;
   focusTrap();
 }
 
@@ -489,9 +472,6 @@ function handleTicketSummaryBackdropClick(event) {
 async function toggleTicketSummaryPanel(event) {
   event?.stopPropagation?.();
 
-  if (!state.accessGranted && els.entryModal?.classList.contains('active')) {
-    return;
-  }
   if (state.scannerRunning) return;
 
   if (state.ticketSummaryOpen) {
@@ -762,7 +742,6 @@ function exitRangeMode(options = {}) {
 
 function handleDisplayCardRangeClick() {
   if (!state.accessGranted) return;
-  if (els.entryModal?.classList.contains('active')) return;
   if (els.keyboardModal?.classList.contains('active')) return;
   if (els.pairingModal?.classList.contains('active')) return;
   if (state.scannerRunning) return;
@@ -913,7 +892,7 @@ function showUserInfo(line1, line2) {
 }
 
 function hideUserInfo() {
-  document.getElementById('cardSwap')?.remove();
+  document.getElementById('cardSwap')?.remove(); document.getElementById('cardEnter')?.remove(); document.getElementById('bossForce')?.remove();
   if (!els.userInfoBox) return;
   els.userInfoBox.hidden = true;
   els.userInfoLine1.innerText = '--';
@@ -996,11 +975,11 @@ function normalizeInput(data) {
 
 async function handleScanInput(data, source = 'keyboard') {
   if (!data) return;
-  ensureToday();
+  ensureToday(); lastScanAt = Date.now();
   const rawInput = data.trim();
   if (!rawInput) return;
 
-  if (await Cards.take(rawInput)) return;
+  if (await Boss.take(rawInput) || await Cards.take(rawInput)) return;
 
   if (source === 'keyboard' && /[^\x00-\x7F]/.test(rawInput)) {
     playErrorBeep();
@@ -1199,7 +1178,7 @@ function processAgencyAesCard(resolved, originalRaw, time, fullTime) {
     playDuplicateSound();
     setDisplayWithSubline('已使用票號', ticketNo + '｜' + agencyName, 'warning');
     showUserInfo('AES 解碼票', '此票已核銷 / 已使用');
-    addLogToUI({ time: time, code: ticketNo + ' (' + agencyName + '｜已使用)', className: 'st-warn' });
+    addLogToUI({ time: time, code: ticketNo + ' (' + agencyName + '｜已使用)', className: 'st-warn' }); Boss.offer({ code: ticketNo, raw: originalRaw, type: 'ABN', agency: agencyName, why: '已使用' });
     return;
   }
 
@@ -1349,7 +1328,7 @@ function processGujiRedeemCard(resolved, originalRaw, time, fullTime) {
     playDuplicateSound();
     setDisplayWithSubline('重複核銷', ticketNo, 'warning');
     showUserInfo('古吉核銷碼', '此票已使用');
-    addLogToUI({ time: time, code: ticketNo, className: 'st-warn' });
+    addLogToUI({ time: time, code: ticketNo, className: 'st-warn' }); Boss.offer({ code: ticketNo, raw: originalRaw, type: 'ABN', why: '重複核銷' });
     return;
   }
 
@@ -1482,7 +1461,7 @@ function processTicketLikeRecord(rawInput, originalRaw, time, fullTime, todayYmd
     clearLastArmableTicket();
     playErrorBeep();
     setDisplay(`過期票 (${datePart})`, 'error');
-    addLogToUI({ time, code: `${code} (過期)`, className: 'st-exp' });
+    addLogToUI({ time, code: `${code} (過期)`, className: 'st-exp' }); Boss.offer({ code, raw: originalRaw, type: extractPrefix(code), why: '過期票 ' + datePart });
     return;
   }
 
@@ -1506,7 +1485,7 @@ function processTicketLikeRecord(rawInput, originalRaw, time, fullTime, todayYmd
       setDisplay('重複入場', 'warning');
       showUserInfo(code, '重複票券');
     }
-    addLogToUI({ time, code, className: 'st-warn' });
+    addLogToUI({ time, code, className: 'st-warn' }); Boss.offer({ code, raw: originalRaw, type: prefix, why: '重複入場' });
     return;
   }
 
@@ -1685,55 +1664,6 @@ function closeKeyboardModal() {
   els.keyboardModal?.setAttribute('aria-hidden', 'true');
 }
 
-function openEntrySelection() {
-  if (!els.entryModal) return;
-
-  els.entryModal.classList.add('active');
-  els.entryModal.setAttribute('aria-hidden', 'false');
-
-  showEntryPage('select');
-  setEntryMessage('');
-
-  if (els.desktopAccountInput) els.desktopAccountInput.value = '';
-  if (els.desktopPasswordInput) els.desktopPasswordInput.value = '';
-
-  els.enterMobileBtn?.focus();
-}
-
-function showDesktopLoginForm() {
-  showEntryPage('desktop');
-  setEntryMessage('');
-  window.setTimeout(() => {
-    els.desktopAccountInput?.focus();
-  }, 30);
-}
-
-function backToEntrySelection() {
-  showEntryPage('select');
-  setEntryMessage('');
-}
-
-function showEntryPage(page) {
-  if (els.entrySelectPage) {
-    els.entrySelectPage.hidden = page !== 'select';
-  }
-  if (els.entryDesktopPage) {
-    els.entryDesktopPage.hidden = page !== 'desktop';
-  }
-}
-
-function closeEntryModal() {
-  els.entryModal?.classList.remove('active');
-  els.entryModal?.setAttribute('aria-hidden', 'true');
-}
-
-function setEntryMessage(message, type = '') {
-  if (!els.entryMessage) return;
-  els.entryMessage.textContent = message || '';
-  els.entryMessage.className = 'entry-message';
-  if (type) els.entryMessage.classList.add(type);
-}
-
 function grantAccess(mode, user) {
   state.accessGranted = true;
   state.entryMode = mode || '';
@@ -1742,53 +1672,7 @@ function grantAccess(mode, user) {
 
 function continueAsMobile() {
   grantAccess('mobile', null);
-  closeEntryModal();
   openKeyboardModal();
-}
-
-function handleDesktopLoginEnter(event) {
-  if (event.key !== 'Enter') return;
-
-  event.preventDefault();
-  event.stopPropagation();
-
-  const target = event.target;
-
-  if (target === els.desktopAccountInput) {
-    if (!String(els.desktopPasswordInput?.value || '').trim()) {
-      els.desktopPasswordInput?.focus();
-      els.desktopPasswordInput?.select?.();
-      return;
-    }
-  }
-
-  if (target === els.desktopPasswordInput || target === els.desktopAccountInput) {
-    submitDesktopLogin();
-  }
-}
-
-async function submitDesktopLogin() {
-  const account = String(els.desktopAccountInput?.value || '').trim();
-  const password = String(els.desktopPasswordInput?.value || '').trim();
-
-  if (!account || !password) {
-    setEntryMessage('請輸入帳號與密碼', 'error');
-    return;
-  }
-
-  if (!Cloud.on()) { setEntryMessage('還沒接雲端，電腦版先不能登入', 'error'); return; }
-  if (els.desktopLoginBtn) els.desktopLoginBtn.disabled = true;
-  setEntryMessage('登入中...');
-
-  try {
-    const res = await apiRequest('loginFrontDesk', { account, password }, 'POST');
-    grantAccess('desktop', res.user || { account, name: account });
-    window.location.href = 'counter.html';
-  } catch (error) {
-    setEntryMessage(error.message || '登入失敗', 'error');
-  } finally {
-    if (els.desktopLoginBtn) els.desktopLoginBtn.disabled = false;
-  }
 }
 
 function toggleBluetooth() {
@@ -1858,7 +1742,7 @@ function handleScannerKeydown(event) {
   if (!state.accessGranted) return;
   if (els.keyboardModal?.classList.contains('active')) return;
   if (els.pairingModal?.classList.contains('active')) return;
-  if (state.scannerRunning || Cards.open()) return;
+  if (state.scannerRunning || (Cards.open() || Boss.open())) return;
 
   if (event.key === 'Enter') {
     if (state.scanBuffer.length > 0) {
@@ -1885,17 +1769,13 @@ function handleScannerKeydown(event) {
 
 function focusTrap() {
   if (!state.accessGranted) return;
-  if (els.entryModal?.classList.contains('active')) return;
   if (els.keyboardModal?.classList.contains('active')) return;
-  if (state.scannerRunning || Cards.open()) return;
+  if (state.scannerRunning || (Cards.open() || Boss.open())) return;
   els.scanInputTrap?.focus({ preventScroll: true });
 }
 
 async function openCamera() {
-  if (!state.accessGranted) {
-    openEntrySelection();
-    return;
-  }
+  if (!state.accessGranted) return;
   if (typeof window.Html5Qrcode === 'undefined') {
     window.alert('QR 套件尚未載入，請重新整理後再試。');
     return;
@@ -1971,7 +1851,8 @@ async function openCamera() {
 
     if (started) {
       state.scannerRunning = true;
-      if (state.scannerStatusEl) state.scannerStatusEl.textContent = '請將 QR Code 對準框內';
+      if (state.scannerStatusEl) state.scannerStatusEl.textContent = '掃描成功後會自動返回主畫面並驗證';
+      Cards.camReady();
       addSystemLog('相機掃描已啟動');
     }
   } catch (error) {
@@ -1989,7 +1870,7 @@ function onCameraScanFailure() {
 }
 
 async function onCameraScanSuccess(decodedText) {
-  if (state.cameraLocked) return;
+  if (state.cameraLocked || Cards.reading()) return; // 正在讀身分證時，不理背面的條碼
   state.cameraLocked = true;
 
   try {
@@ -2028,7 +1909,7 @@ async function closeCameraScanner(refocus = true) {
   } catch (error) {
     console.warn('關閉掃描器失敗', error);
   } finally {
-    state.scannerRunning = false;
+    state.scannerRunning = false; Cards.stopId();
     state.scannerModalEl?.classList.remove('active');
     state.scannerModalEl?.setAttribute('aria-hidden', 'true');
     if (state.scannerStatusEl) state.scannerStatusEl.textContent = '啟動鏡頭中...';
@@ -2159,6 +2040,16 @@ function autoSync() {
 const fromCloud = (rows) => rows.map((r) => ({ fullTime: r[0], time: String(r[0] || '').slice(11) || '00:00:00', code: r[1] || '', status: 'ok', className: 'st-ok' }));
 
 // 一次只跑一個；雲端正在處理別支手機時，隔幾秒自動再排一次。雲端回說收到的那幾筆才移出佇列。
+// 掃票的五秒內、或連號還沒掃完，不把別台與登記的資料排進來，免得打斷連號；自己掃的照樣先送出去
+let lastScanAt = 0, heldAt = 0, cloudVer = '';
+const holding = () => { const hold = state.rangeModeArmed || (Date.now() - lastScanAt < 5000 && (!heldAt || Date.now() - heldAt < 60000)); if (!hold) heldAt = 0; else if (!heldAt) heldAt = Date.now(); return hold; };
+// 每 20 秒問一聲有沒有新的；有才整份拿
+async function peek() { if (!Cloud.on() || document.hidden || syncing || holding()) return; try { const r = await apiRequest('peek'); if (r.ver !== cloudVer) forceSync({ silent: true }); } catch { /* 下次再問 */ } }
+setInterval(peek, 20000);
+function announce(rows) { // 民眾剛登記完的：講一聲並顯示卡號
+  const news = rows.filter((r) => r[2] === '登記' && !state.localHistory.some((x) => x.code === r[1])).reverse(); if (!news.length || !cloudVer) return () => {};
+  return () => { news.forEach((r) => addSystemLog(`${r[1]} ${Cards.nameOf(r[1])} 登記完成，已入館`, 'st-ok')); const r = news[news.length - 1]; clearLastArmableTicket(); playSuccessBeeps(1); hideUserInfo(); setDisplayWithSubline('登記完成', r[1], 'success'); showUserInfo(Cards.nameOf(r[1]), '已入館'); };
+}
 let syncing = null, again = false, busyTries = 0;
 function forceSync(options = {}) {
   const silent = options instanceof Event ? false : Boolean(options.silent);
@@ -2178,6 +2069,9 @@ async function runSync(silent) {
     state.uploadQueue = state.uploadQueue.filter((x) => !(done.has(x.id) && sent.has(x.id + x.time)));
     (res.dups || []).forEach((d) => { playDuplicateSound(); addSystemLog(`${d.content} 別台 ${String(d.time).slice(11)} 已掃過`, 'st-warn'); });
     (res.problems || []).forEach((t) => addSystemLog(t, 'st-exp'));
+    if (holding()) { saveToStorage(); updateSyncStatus('系統待機'); soonSync(state.rangeModeArmed ? 3000 : Math.max(500, 5200 - (Date.now() - lastScanAt))); return; }
+    if (res.members) Cards.cloud(res.members);
+    const tell = announce(res.data || []); if (res.ver) cloudVer = res.ver;
     if (Array.isArray(res.data)) {
       // 傳輸途中新掃的還沒進雲端，要留在畫面上
       const cloud = fromCloud(res.data), have = new Set(cloud.map((x) => x.code));
@@ -2186,10 +2080,9 @@ async function runSync(silent) {
     }
     state.todayVisitorCount = getLocalSuccessCount();
     if (Array.isArray(res.todayTicketSummary)) state.todayTicketSummary = res.todayTicketSummary;
-    if (res.members) Cards.cloud(res.members);
     if (res.soundRules && Object.keys(res.soundRules).length) state.localSoundRules = res.soundRules;
     if (res.settings) { const old = state.systemSettings.autoSyncMinutes; state.systemSettings = Object.assign({}, state.systemSettings, res.settings); if (old !== state.systemSettings.autoSyncMinutes) applyAutoSyncInterval(state.systemSettings.autoSyncMinutes); }
-    saveToStorage(); renderLogList(); renderTodayVisitorCount();
+    saveToStorage(); renderLogList(); renderTodayVisitorCount(); tell();
     if (state.ticketSummaryOpen) renderTicketSummaryRows(state.todayTicketSummary);
     if (batch.some((x) => /^B\d{7}$/i.test(String(x.content || '')))) refreshAgencyAesBitmapIfChanged_();
     busyTries = 0; if (state.uploadQueue.length) soonSync(500);
