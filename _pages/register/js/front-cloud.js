@@ -16,7 +16,10 @@
     if (d.ok) d = d.result || { ok: false }; else d = { ok: false, message: d.error === 'KEY_REJECTED' ? '連線碼不對，請重新掃一次' : d.detail || d.error };
     if (!d.ok) { const e = Error(d.message || '雲端執行失敗'); e.busy = !!d.busy; throw e; } return d;
   }
-  g.Cloud = { on: () => !!conf, code: () => conf ? get('cloud') : '', set: c => { const p = parse(c); if (!p) return false; localStorage.setItem(K + 'cloud', c); conf = p; return true; }, call, open, canOpen: !!openUrl, device };
+  // 密碼接手機：雲端位置在上傳網頁時附上（data/cloud.json），鑰匙用密碼向雲端換
+  const place = async () => { try { const r = await fetch('data/cloud.json', { cache: 'no-store' }), d = r.ok && await r.json(); return d && /^[\w-]{20,120}$/.test(d.c) ? `https://script.google.com/macros/s/${d.c}/exec` : ''; } catch { return ''; } };
+  const pair = async (u, code) => { const r = await send(u, { v: 1, open: true, payload: { action: 'pair', payload: { code, device: device() } } }); return 'FTSET1.' + btoa(JSON.stringify([u, r.key])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  g.Cloud = { place, pair, pairCode: () => call('pairCode', { key: conf && conf.k }), on: () => !!conf, code: () => conf ? get('cloud') : '', set: c => { const p = parse(c); if (!p) return false; localStorage.setItem(K + 'cloud', c); conf = p; return true; }, call, open, canOpen: !!openUrl, device };
   // 其他頁做的事先放這裡，前台頁同步時一起帶走
   const read = () => { try { return JSON.parse(get('outbox') || '[]'); } catch { return []; } };
   g.Outbox = { device, push: x => localStorage.setItem(K + 'outbox', JSON.stringify([...read().filter(q => q.id !== x.id), x])), drain: () => { const a = read(); if (a.length) localStorage.removeItem(K + 'outbox'); return a; } };

@@ -8,7 +8,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'wasm-unsafe-eval';worker-src 'self';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src 'self' https://fonts.gstatic.com;img-src 'self' data: blob:;media-src 'self' blob:;connect-src 'self' https://script.google.com https://script.googleusercontent.com;form-action 'none';base-uri 'none'">
   <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="_pages/index/css/front-extra.css?v=12"><link rel="stylesheet" href="_pages/index/css/front.css?v=12">
+  <link rel="stylesheet" href="_pages/index/css/front-extra.css?v=13"><link rel="stylesheet" href="_pages/index/css/front.css?v=13">
 </head>
 <body>
   <div class="header" id="headerBar">
@@ -90,6 +90,10 @@
     <div class="card-row"><input id="cardNo" aria-label="新卡號" placeholder="掃新卡，或輸入 R000123" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12"><button class="icon-btn" id="cardCam" type="button" aria-label="用相機掃新卡"><span class="material-icons-round">qr_code_scanner</span></button></div>
     <div class="card-err" id="cardErr" role="alert"></div><button class="primary-btn" type="submit">發卡</button><button class="secondary-btn" id="cardNext" type="button" hidden></button><button class="secondary-btn" id="cardCancel" type="button">取消</button></form></div>
 
+  <div id="pair-modal" class="modal" aria-hidden="true"><form class="pairing-box" id="pairForm" novalidate>
+    <div class="pairing-text">輸入連線密碼</div><input id="pairIn" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="連線密碼"><div class="card-err" id="pairErr" role="alert"></div>
+    <div class="pairing-sub">每支手機只要輸入一次</div><button class="primary-btn" type="submit">連線</button><button class="secondary-btn" id="pairLater" type="button">先不連</button></form></div>
+
   <div id="boss-modal" class="modal stats-modal"><div class="stats-sheet"><div class="stats-header"><div class="stats-header-text"><div class="stats-title">規則</div><div class="stats-subtitle">叫聲是過票時嗶幾聲，0 到 5</div></div><button class="icon-btn stats-close-btn" id="bossClose" type="button" aria-label="關閉"><span class="material-icons-round">close</span></button></div><div id="bossBody"></div></div></div>
 
   <div id="scanner-modal" class="modal scanner-modal" aria-hidden="true">
@@ -155,10 +159,11 @@
         </div>
         <div class="stats-table-body" id="ticketSummaryBody"></div>
       </div>
+      <div class="pair-row"><span id="pairCode" role="status"></span><button id="pairShow" type="button">加一支手機</button></div>
     </div>
   </div>
 
 
-  <script src="vendor/front/html5-qrcode.min.js" defer></script><script src="vendor/front/crypto-js.js" defer></script><script src="vendor/qrcode.js" defer></script><script src="_pages/index/js/config.js?v=12" defer></script><script src="_pages/index/js/rules.js?v=12" defer></script><script src="_pages/index/js/front-cloud.js?v=12" defer></script><script src="_pages/index/js/store.js?v=12" defer></script><script src="_pages/index/js/qr.js?v=12" defer></script><script src="_pages/index/js/idcard.js?v=12" defer></script><script src="_pages/index/js/front-cards.js?v=12" defer></script><script src="_pages/index/js/front-boss.js?v=12" defer></script><script src="_pages/index/js/front.js?v=12" defer></script>
+  <script src="vendor/front/html5-qrcode.min.js" defer></script><script src="vendor/front/crypto-js.js" defer></script><script src="vendor/qrcode.js" defer></script><script src="_pages/index/js/config.js?v=13" defer></script><script src="_pages/index/js/rules.js?v=13" defer></script><script src="_pages/index/js/front-cloud.js?v=13" defer></script><script src="_pages/index/js/store.js?v=13" defer></script><script src="_pages/index/js/qr.js?v=13" defer></script><script src="_pages/index/js/idcard.js?v=13" defer></script><script src="_pages/index/js/front-cards.js?v=13" defer></script><script src="_pages/index/js/front-boss.js?v=13" defer></script><script src="_pages/index/js/front-pair.js?v=13" defer></script><script src="_pages/index/js/front.js?v=13" defer></script>
 </body>
 </html>

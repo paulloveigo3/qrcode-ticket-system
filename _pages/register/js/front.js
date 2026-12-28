@@ -95,7 +95,7 @@ function init() {
   setDisplay('READY', 'waiting');
   addSystemLog('前端已啟動');
   drawQr(document.getElementById('pairingQr'), 'GATELINK_PAIRING_ACTION');
-  Cards.init(); Boss.init();
+  Cards.init(); Boss.init(); Pair.init();
   state.uiReady = true;
 
   closeKeyboardModal();
@@ -243,7 +243,7 @@ function handleDocumentClick(event) {
   if (els.ticketSummaryModal?.classList.contains('active')) return;
   if (state.scannerModalEl?.classList.contains('active')) return;
   if (event.target === els.keyboardTestInput) return;
-  if ((Cards.open() || Boss.open())) return;
+  if ((Cards.open() || Boss.open() || Pair.open())) return;
   focusTrap();
 }
 
@@ -1742,7 +1742,7 @@ function handleScannerKeydown(event) {
   if (!state.accessGranted) return;
   if (els.keyboardModal?.classList.contains('active')) return;
   if (els.pairingModal?.classList.contains('active')) return;
-  if (state.scannerRunning || (Cards.open() || Boss.open())) return;
+  if (state.scannerRunning || (Cards.open() || Boss.open() || Pair.open())) return;
 
   if (event.key === 'Enter') {
     if (state.scanBuffer.length > 0) {
@@ -1770,7 +1770,7 @@ function handleScannerKeydown(event) {
 function focusTrap() {
   if (!state.accessGranted) return;
   if (els.keyboardModal?.classList.contains('active')) return;
-  if (state.scannerRunning || (Cards.open() || Boss.open())) return;
+  if (state.scannerRunning || (Cards.open() || Boss.open() || Pair.open())) return;
   els.scanInputTrap?.focus({ preventScroll: true });
 }
 
