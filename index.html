@@ -1,25 +1,212 @@
-<!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';img-src 'self' data: blob:;media-src 'self' blob:;connect-src 'none';form-action 'none';base-uri 'none'">
-<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>前場票務</title><link rel="stylesheet" href="_pages/index/css/app.css?v=4"></head>
-<body><header class="top"><h1>前場票務</h1><span class="test">測試版，資料只存在這台裝置</span>
-<nav id="nav"><button data-tab="scan">過票</button><button data-tab="sell">購票</button><button data-tab="card">洄游卡</button><button data-tab="log">紀錄</button><button data-tab="set">設定</button></nav></header>
-<main>
-<section id="t-scan" class="cols">
- <div class="stack"><div id="result" class="result" role="status" aria-live="assertive"><b>請掃描</b></div>
-  <div id="cam" hidden class="stack"><video id="video" playsinline muted></video><div class="err" id="camErr"></div><button id="camOff">關閉相機</button></div>
-  <form id="manual" class="row"><input id="code" aria-label="票號或卡號" placeholder="票號或卡號" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="main">送出</button><button type="button" id="camOn">相機</button></form></div>
- <div class="panel"><p class="sub">今日入館</p><div class="total" id="today">0</div><ul class="list" id="recent"></ul></div>
-</section>
-<section id="t-sell" class="cols" hidden><div class="types" id="types"></div>
- <div class="panel stack"><div class="sum"><span>張數</span><b id="qty">0</b></div><div class="sum"><span>金額</span><b id="amt">0</b></div>
-  <label id="cashBox"><span>收到現金</span><input id="cash" inputmode="numeric" autocomplete="off"></label><div class="sum" id="changeBox"><span>找零</span><b id="change">—</b></div>
-  <div class="err" id="sellErr"></div><button class="main" id="sellIn">收款並入館</button><button id="sellPrint">收款並印票</button><button class="quiet" id="sellClear">清除</button></div></section>
-<section id="t-card" class="stack" hidden><div class="row"><input id="q" type="search" aria-label="搜尋洄游卡" placeholder="卡號、姓名或電話" autocomplete="off"><button id="collect" class="main">收登記</button><button id="add">手動新增</button><button id="qrOpen">登記 QR</button></div><div class="panel"><ul class="list" id="members"></ul></div></section>
-<section id="t-log" class="stack" hidden><div class="row"><input id="date" type="date" aria-label="日期"><button id="csv" class="push">匯出 CSV</button></div><div class="cols"><div class="panel"><h2>入館 <span id="logN"></span></h2><ul class="list" id="logs"></ul></div><div class="stack"><div class="panel"><ul class="list" id="byType"></ul></div><div class="panel"><h2>購票 <span id="saleN"></span></h2><ul class="list" id="sales"></ul></div></div></div></section>
-<section id="t-set" class="stack" hidden><div class="panel stack"><h2>票種</h2><table><thead><tr><th>賣</th><th>名稱</th><th>代號</th><th>票價</th><th>嗶聲</th></tr></thead><tbody id="typeRows"></tbody></table><div class="row"><button id="typeAdd">新增票種</button><button class="main push" id="typeSave">儲存</button></div><div class="err" id="typeErr"></div></div>
- <div class="panel stack"><h2>登記頁網址</h2><form class="row" id="urlForm"><input id="url" type="url" aria-label="登記頁網址"><button class="main">儲存</button></form><div class="err" id="urlErr"></div></div>
- <div class="panel stack"><h2>備份</h2><p class="sub">檔案含個資，請妥善保管。匯入會合併，不會刪掉現有資料。</p><div class="row"><button id="exp">匯出</button><button id="imp">匯入</button><input type="file" id="file" accept=".json" hidden></div></div></section>
-</main>
-<dialog id="dlg"></dialog><div id="toast" role="status" hidden><span></span><button>復原</button></div><div id="print"></div>
-<script src="vendor/qrcode.js"></script><script src="vendor/jsqr.js"></script><script src="_pages/index/js/config.js?v=4"></script><script src="_pages/index/js/rules.js?v=4"></script><script src="_pages/index/js/store.js?v=4"></script><script src="_pages/index/js/qr.js?v=4"></script><script src="_pages/index/js/app.js?v=4"></script></body></html>
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>QR Code 智能驗票系統</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src 'self' https://fonts.gstatic.com;img-src 'self' data: blob:;media-src 'self' blob:;connect-src 'self' https://script.google.com https://script.googleusercontent.com;form-action 'none';base-uri 'none'">
+  <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="_pages/index/css/front-extra.css?v=6"><link rel="stylesheet" href="_pages/index/css/front.css?v=6">
+</head>
+<body>
+  <div class="header" id="headerBar">
+    <div class="header-left">
+      <button class="theme-toggle-btn" id="themeToggleBtn" type="button" aria-label="切換日夜色模式" title="切換日夜色模式">
+        <span class="material-icons-round theme-toggle-icon" id="themeToggleIcon">bedtime</span>
+      </button>
+      <div class="app-title">
+        前台過票系統
+        <span class="version-tag">v3.0</span>
+      </div>
+    </div>
+
+    <div class="header-center">
+      <div class="today-visitor-chip" id="todayVisitorChip" aria-live="polite" role="button" tabindex="0" aria-label="查看當日票種統計">
+        <span class="today-visitor-label">當日來館人數</span>
+        <span class="today-visitor-value" id="todayVisitorCount">--</span>
+        <span class="today-visitor-unit">人</span>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <button class="bt-status" id="btStatusBtn" type="button" aria-label="藍牙連線狀態">
+        <span class="material-icons-round bt-icon">bluetooth</span>
+        <span id="btText">未連線</span>
+        <span class="status-dot" aria-hidden="true"></span>
+      </button>
+      <button class="cam-btn" id="cameraBtn" type="button" aria-label="開啟相機">
+        <span class="material-icons-round">qr_code_scanner</span>
+      </button>
+    </div>
+  </div>
+
+  <main class="main-container">
+    <section class="display-card waiting" id="displayCard">
+      <div class="display-label">掃描結果</div>
+      <div class="display-value" id="displayValue">READY</div>
+
+      <div class="user-info-box" id="userInfoBox" hidden>
+        <div class="info-line" id="userInfoLine1">--</div>
+        <div class="info-line sub" id="userInfoLine2">--</div>
+      </div>
+    </section>
+
+    <section class="log-container">
+      <div class="log-title">
+        <span>SESSION LOG</span>
+        <div class="sync-status">
+          <div class="sync-dot" id="syncDot"></div>
+          <span id="syncText">待機中</span>
+        </div>
+        <button class="icon-btn" id="clearLogsBtn" type="button" aria-label="清除紀錄">
+          <span class="material-icons-round">delete_sweep</span>
+        </button>
+      </div>
+      <div class="log-list" id="logList"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <button class="action-btn" id="historyBtn" type="button">
+      <span class="material-icons-round">history</span>
+      <div>歷史</div>
+    </button>
+    <button class="action-btn btn-upload" id="syncBtn" type="button">
+      <span class="material-icons-round">cloud_upload</span>
+      <div>同步</div>
+    </button>
+    <button class="action-btn" id="reloadBtn" type="button">
+      <span class="material-icons-round">refresh</span>
+      <div>重整</div>
+    </button>
+  </footer>
+
+  <input id="scanInputTrap" type="text" readonly autocomplete="off" />
+
+  <div id="card-modal" class="modal" aria-hidden="true"><form class="pairing-box keyboard-box" id="cardForm" novalidate>
+    <div class="pairing-text" id="cardTitle"></div><dl class="card-facts" id="cardFacts"></dl>
+    <div class="card-row"><input id="cardNo" aria-label="新卡號" placeholder="掃新卡，或輸入 R000123" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12"><button class="icon-btn" id="cardCam" type="button" aria-label="用相機掃新卡"><span class="material-icons-round">qr_code_scanner</span></button></div>
+    <div class="card-err" id="cardErr" role="alert"></div><button class="primary-btn" type="submit">發卡</button><button class="secondary-btn" id="cardNext" type="button" hidden></button><button class="secondary-btn" id="cardCancel" type="button">取消</button></form></div>
+
+  <div id="scanner-modal" class="modal scanner-modal" aria-hidden="true">
+    <div class="scanner-shell">
+      <div class="scanner-topbar">
+        <div class="scanner-title">請將 QR Code 對準框內</div>
+        <button class="icon-btn scanner-close-btn" id="closeScannerBtn" type="button" aria-label="關閉掃描器">
+          <span class="material-icons-round">close</span>
+        </button>
+      </div>
+      <div class="scanner-reader-wrap">
+        <div id="qr-reader" class="qr-reader"></div>
+      </div>
+      <div class="scanner-hint">掃描成功後會自動返回主畫面並驗證</div>
+    </div>
+  </div>
+
+  <div id="pairing-modal" class="modal" aria-hidden="true">
+    <div class="pairing-box">
+      <canvas id="pairingQr" class="pairing-img" role="img" aria-label="配對 QR Code"></canvas>
+      <div class="pairing-text">請掃描此碼確認連線</div>
+      <div class="pairing-sub">掃描後將自動完成配對</div>
+      <button class="primary-btn" id="manualConnectBtn" type="button">手動強制連線</button>
+      <button class="secondary-btn" id="closePairingBtn" type="button">取消</button>
+    </div>
+  </div>
+
+  <div id="keyboard-modal" class="modal" aria-hidden="true">
+    <div class="pairing-box keyboard-box">
+      <span class="material-icons-round keyboard-icon">keyboard_alt</span>
+      <div class="pairing-text">輸入法檢查</div>
+      <div class="pairing-sub">
+        請切換至 <b>英文 (US)</b><br>
+        若使用注音，掃描可能失敗。
+      </div>
+      <div class="keyboard-test-box">
+        <div class="keyboard-test-label">點擊下方框框試打，確認按 A 不會輸入 ㄇ</div>
+        <input type="text" id="keyboardTestInput" placeholder="試打區" />
+      </div>
+      <button class="primary-btn" id="confirmKeyboardBtn" type="button">已切換英文，開始作業</button>
+    </div>
+  </div>
+
+
+  <div id="ticketSummaryModal" class="modal stats-modal" aria-hidden="true">
+    <div class="stats-sheet">
+      <div class="stats-header">
+        <div class="stats-header-text">
+          <div class="stats-title">當日票種統計</div>
+          <div class="stats-subtitle" id="ticketSummarySubtitle">依自動售票機編碼統計</div>
+        </div>
+        <button class="icon-btn stats-close-btn" id="ticketSummaryCloseBtn" type="button" aria-label="關閉票種統計">
+          <span class="material-icons-round">close</span>
+        </button>
+      </div>
+
+      <div class="stats-table">
+        <div class="stats-table-head">
+          <div>名稱</div>
+          <div>代號</div>
+          <div>累計數量</div>
+        </div>
+        <div class="stats-table-body" id="ticketSummaryBody"></div>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="entry-modal" class="modal active entry-modal" aria-hidden="false">
+  <div class="entry-shell">
+    <div id="entrySelectPage" class="entry-page">
+      <div class="entry-title">請選擇作業模式</div>
+      <div class="entry-subtitle">手機版可直接進入，電腦版需先登入帳密</div>
+
+      <div class="entry-choice-stack">
+        <button class="entry-choice-btn" id="enterMobileBtn" type="button">
+          <span class="material-icons-round entry-choice-icon">smartphone</span>
+          <div class="entry-choice-label">手機版</div>
+          <div class="entry-choice-desc">直接進入掃描作業</div>
+        </button>
+
+        <button class="entry-choice-btn" id="enterDesktopBtn" type="button">
+          <span class="material-icons-round entry-choice-icon">desktop_windows</span>
+          <div class="entry-choice-label">電腦版</div>
+          <div class="entry-choice-desc">進入帳密登入畫面</div>
+        </button>
+      </div>
+    </div>
+
+    <div id="entryDesktopPage" class="entry-page" hidden>
+      <div class="entry-title">電腦版登入</div>
+      <div class="entry-subtitle">請輸入白名單帳密</div>
+
+      <div class="entry-form">
+        <input
+          id="desktopAccountInput"
+          class="entry-input"
+          type="text"
+          placeholder="帳號"
+          autocomplete="username"
+        />
+        <input
+          id="desktopPasswordInput"
+          class="entry-input"
+          type="password"
+          placeholder="密碼"
+          autocomplete="current-password"
+        />
+      </div>
+
+      <div id="entryMessage" class="entry-message"></div>
+
+      <div class="entry-btn-row">
+        <button class="secondary-btn entry-back-btn" id="entryBackBtn" type="button">上一頁</button>
+        <button class="primary-btn" id="desktopLoginBtn" type="button">登入</button>
+      </div>
+    </div>
+  </div>
+</div>
+  <script src="vendor/front/html5-qrcode.min.js" defer></script><script src="vendor/front/crypto-js.js" defer></script><script src="vendor/qrcode.js" defer></script><script src="_pages/index/js/config.js?v=6" defer></script><script src="_pages/index/js/rules.js?v=6" defer></script><script src="_pages/index/js/front-cloud.js?v=6" defer></script><script src="_pages/index/js/store.js?v=6" defer></script><script src="_pages/index/js/qr.js?v=6" defer></script><script src="_pages/index/js/front-cards.js?v=6" defer></script><script src="_pages/index/js/front.js?v=6" defer></script>
+</body>
+</html>

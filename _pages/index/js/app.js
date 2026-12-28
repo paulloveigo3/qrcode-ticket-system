@@ -158,10 +158,12 @@
     S = { ...await store.settings(), types: a.map(t => ({ ...t, price: t.price === '' ? null : Number(t.price), beeps: Number(t.beeps) })) }; await store.saveSettings(S); cart = {}; drawTypes(); drawSettings(); toast('已儲存'); });
   $('urlForm').onsubmit = guard(async e => { e.preventDefault(); let u = $('url').value.trim(); if (u) { try { if (new URL(u).protocol !== 'https:') throw 0; } catch { $('urlErr').textContent = '要填 https 開頭的完整網址'; return; } } S = { ...await store.settings(), formUrl: u }; await store.saveSettings(S); drawSettings(); toast('已儲存'); });
   $('urlForm').noValidate = true;
+  $('cloudForm').onsubmit = e => { e.preventDefault(); const ok = Cloud.set($('cloudCode').value.trim()); $('cloudCode').value = ''; $('cloudMsg').textContent = ok ? '' : '連線碼不對，請整串重新複製'; if (ok) toast('已接上，回前台過票按同步'); };
+  $('cloudQr').onclick = () => { const t = Cloud.code(); if (!t) return void ($('cloudMsg').textContent = '這台還沒有連線碼'); const c = el('canvas', { className: 'qr' }); drawQr(c, t); open(el('h2', { textContent: '用前台的相機掃這張' }), c, el('p', { className: 'sub', textContent: '只給自己人掃，掃到就能讀寫入館與洄游卡資料。' }), btn('關閉', close)); };
   $('exp').onclick = guard(async () => save(`前場票務備份_${R.day()}.json`, JSON.stringify(await store.exportAll()), 'application/json')); $('imp').onclick = () => $('file').click();
   $('file').onchange = guard(async () => { const f = $('file').files[0]; $('file').value = ''; if (!f) return; let d; try { d = JSON.parse(await f.text()); } catch { throw Error('這不是本系統的備份檔'); } const n = await store.importAll(d); toast(`已合併 ${n} 筆`); refresh(); });
 
   async function refresh() { const a = await store.entries(R.day()); $('today').textContent = a.filter(x => !x.voided).length; $('recent').replaceChildren(...a.slice(0, 8).map(x => entryLi(x, true))); if (tab === 'card') await drawMembers(); if (tab === 'log') await drawLog(); }
   $('nav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.tab); };
-  guard(async () => { S = await store.settings(); await store.saveSettings(S); if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); $('date').value = R.day(); drawTypes(); go('scan'); })();
+  guard(async () => { S = await store.settings(); await store.saveSettings(S); if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); $('date').value = R.day(); drawTypes(); go('sell'); })();
 })();

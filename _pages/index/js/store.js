@@ -17,6 +17,8 @@
   }
   const p = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 
+  const box = g.Outbox; if (!box) throw Error('front-cloud.js 要先載入'); const sendMember = m => box.push({ id: 'm:' + m.id, time: m.updatedAt, kind: 'member', content: m.cardNo, member: m });
+  const sendEntry = e => box.push({ id: `${box.device()}:${e.code}:${e.date}`, time: `${e.date} ${e.time}`, kind: e.voided ? 'void' : 'counter', content: e.code, raw: e.code, ticketCategory: e.type });
   class LocalStore {
     constructor() { this.shared = false; this.ready = openDb(); }
     async tx(names, mode, fn) {
@@ -41,10 +43,11 @@
         const old = await p(s.get(e.id)); if (old && !old.voided) return { dup: old };
         const now = new Date(); const row = { date: R.day(now), time: R.time(now), at: now.toISOString(), ...e, voided: false, updatedAt: now.toISOString() };
         await p(s.put(row)); return { row };
-      });
+      }).then(r => { if (r.row) sendEntry(r.row); return r; });
     }
-    setVoid(store, id, voided) {
-      return this.tx(store, 'readwrite', async s => { const r = await p(s.get(id)); if (!r) return; r.voided = voided; r.updatedAt = new Date().toISOString(); await p(s.put(r)); });
+    async setVoid(store, id, voided) {
+      const r = await this.tx(store, 'readwrite', async s => { const r = await p(s.get(id)); if (!r) return; r.voided = voided; r.updatedAt = new Date().toISOString(); await p(s.put(r)); return r; });
+      if (r) store === 'members' ? sendMember(r) : sendEntry(r);
     }
     async entries(date) { const a = await this.tx('entries', 'readonly', s => p(s.index('date').getAll(date))); return a.sort((x, y) => y.at.localeCompare(x.at)); }
     // 購票：銷售與入館同時成立或同時失敗
@@ -52,14 +55,14 @@
       return this.tx(['sales', 'entries'], 'readwrite', async (s, en) => {
         const now = new Date(), base = { date: R.day(now), time: R.time(now), at: now.toISOString(), voided: false, updatedAt: now.toISOString() };
         await p(s.add({ ...base, ...sale })); for (const e of entries) await p(en.add({ ...base, ...e }));
-        return { ...base, ...sale };
-      });
+        return [{ ...base, ...sale }, entries.map(e => ({ ...base, ...e }))];
+      }).then(([r, a]) => { a.forEach(sendEntry); return r; });
     }
     async voidSale(id, voided) {
       return this.tx(['sales', 'entries'], 'readwrite', async (s, en) => {
         const at = new Date().toISOString(), r = await p(s.get(id)); r.voided = voided; r.updatedAt = at; await p(s.put(r));
-        for (const k of r.entryIds) { const e = await p(en.get(k)); if (e && e.voided !== voided) { e.voided = voided; e.updatedAt = at; await p(en.put(e)); } }
-      });
+        const a = []; for (const k of r.entryIds) { const e = await p(en.get(k)); if (e && e.voided !== voided) { e.voided = voided; e.updatedAt = at; await p(en.put(e)); a.push(e); } } return a;
+      }).then(a => a.forEach(sendEntry));
     }
     sale(id) { return this.tx('sales', 'readonly', s => p(s.get(id))); }
     async sales(date) { const a = await this.tx('sales', 'readonly', s => p(s.index('date').getAll(date))); return a.sort((x, y) => y.at.localeCompare(x.at)); }
@@ -88,7 +91,7 @@
         const d = live((await p(s.index('idNo').getAll(m.idNo))).filter(v => v.name === m.name && v.birth === m.birth)); if (d) return { exists: d };
         const row = { voided: false, oldCards: [], rids: [], ...m, id: m.id || R.uid(), updatedAt: new Date().toISOString() };
         await p(s.put(row)); return { row };
-      });
+      }).then(r => { if (r.row) sendMember(r.row); return r; });
     }
     async memberByRid(rid) { return (await this.tx('members', 'readonly', s => p(s.getAll()))).find(m => !m.voided && (m.rids || []).includes(rid)); }
     // 備份

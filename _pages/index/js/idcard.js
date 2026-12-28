@@ -26,8 +26,8 @@
     const D = L.map(l => [date(l.text), l]).filter(q => q[0]).sort((a, b) => mid(a[1]) - mid(b[1])), two = new Set(D.map(q => q[0])).size > 1, b = D[0];
     if (b && !/[發証證換補(（]/.test(b[1].text) && (two || L.some(l => mid(l) > mid(b[1]) && /性別|^[男女]$/.test(l.text)))) out.birth = [b[0], b[1].conf];
     // 姓名：生日上面、標題下面，字最大的那一行
-    const top = b && b[1], head = L.find(l => /中華|國民身/.test(l.text)), n = L.map(l => [han(l.text).replace(/^姓?名/, ''), l]).filter(([t, l]) => t.length >= 2 && t.length <= 6 && !LABEL.test(t) && (!top || mid(l) < mid(top)) && (!head || mid(l) > mid(head)) && (top || head)).sort((a, b) => tall(b[1]) - tall(a[1]))[0];
-    if (n && !/[A-Za-z0-9]/.test(n[1].text)) out.name = [n[0], n[1].conf];
+    const top = b && b[1], head = L.find(l => /中華|國民身/.test(l.text)), n = L.map(l => [han(l.text).replace(/^姓[名多各夕]?|^名/, ''), l]).filter(([t, l]) => t.length >= 2 && t.length <= 6 && !LABEL.test(t) && (!top || mid(l) < mid(top)) && (!head || mid(l) > mid(head)) && (top || head)).sort((a, b) => tall(b[1]) - tall(a[1]))[0];
+    if (n && !/[A-Za-z0-9]/.test(n[1].text)) out.name = [n[0], n[1].conf, n[1], top];
     return out;
   }
   // 背面只找住址：從縣市開始、到幾號幾樓為止；父母、配偶、出生地都不取
@@ -47,8 +47,14 @@
   }
   // 一次一張。找到的每一項用 tell(哪一項, 內容, 把握) 交出去；正反面不用先說
   async function scan(card, want, tell) {
-    await prepare(); const id = ++no, bmp = await createImageBitmap(card); card.width = card.height = 1;
-    const L = await new Promise((a, b) => { wait.set(id, [a, b]); w.postMessage({ id, bmp }, [bmp]); }), r = { ...front(L), ...back(L) }; let n = 0;
+    await prepare(); const see = async only => { const id = ++no, bmp = await createImageBitmap(card); return new Promise((a, b) => { wait.set(id, [a, b]); w.postMessage({ id, bmp, only }, [bmp]); }); };
+    const L = await see(), r = { ...front(L), ...back(L) }; let n = 0;
+    if (r.name) { // 姓名和生日的左邊是對齊的；姓名明顯縮在右邊，就是姓沒框到，往左拉回來重讀
+      const [t, , a, b] = r.name, h = tall(a) * card.height / card.width; r.name.length = 2;
+      if (b && a.box[0] > b.box[0] + h * .8) { const [q] = await see([Math.max(0, b.box[0] - h * .3), a.box[1], a.box[2], a.box[3]]), v = q && han(q.text).replace(/^姓[名多各夕]?|^名/, ''); if (v && v.length > t.length && v.endsWith(t)) r.name = [v, q.conf]; else r.name[1] = Math.min(r.name[1], .9); }
+      if (r.name[0].length < 3) r.name[1] = Math.min(r.name[1], .9); // 兩個字的名字很少，要多讀一次才收
+    }
+    card.width = card.height = 1;
     for (const k in r) if (want.has(k)) { n++; tell(k, ...r[k]); } return n;
   }
   g.IdCard = { prepare, scan };
