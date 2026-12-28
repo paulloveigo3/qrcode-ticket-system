@@ -26,3 +26,4 @@
 .cam .ctl #next{grid-column:2/-1;background:#0b6b70;border-color:#5cc9cf;font-size:20px;font-weight:700}.cam [hidden]{display:none}.cam.all .hole i{border-color:#5cc9cf}
 .reg textarea{font:inherit;font-size:18px;width:100%;min-height:76px;padding:12px;border:1px solid var(--line,#cddbd9);border-radius:12px;background:var(--panel);color:inherit;resize:none}.reg textarea.read{border-color:var(--sea);background:var(--soft)}.reg textarea[aria-invalid=true]{border-color:#b3261e}
 @media(orientation:landscape) and (max-height:520px){.hole{place-items:center;padding:0 130px 0 0}.cam ul{right:140px;top:30px}.cam ul button{min-height:36px;font-size:14px}.cam dl{right:130px;bottom:6px;padding:6px 14px;font-size:14px;gap:0 10px;background:#000a;border-radius:10px;width:max-content;max-width:60vw}.cam .ctl #next{grid-column:1}}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.two>*{min-width:0}

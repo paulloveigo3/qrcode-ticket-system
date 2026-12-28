@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'wasm-unsafe-eval';worker-src 'self';style-src 'self';img-src 'self' data: blob:;media-src 'self' blob:;connect-src 'self';form-action 'none';base-uri 'none'">
-<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="format-detection" content="telephone=no"><title>洄游卡登記</title><link rel="stylesheet" href="_pages/register/css/app.css?v=3"><link rel="stylesheet" href="_pages/register/css/register.css?v=3"></head>
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="format-detection" content="telephone=no"><title>洄游卡登記</title><link rel="stylesheet" href="_pages/register/css/app.css?v=4"><link rel="stylesheet" href="_pages/register/css/register.css?v=4"></head>
 <body class="reg">
 <p id="trial" class="trial" hidden>試用版，請填假資料，櫃台還不能領卡</p>
 <main id="start" class="page">
@@ -18,6 +18,7 @@
  <label><span>手機或電話</span><input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0912345678"><div class="err" id="e-phone"></div></label>
  <label><span>證件末四碼</span><input id="idNo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="4"><div class="err" id="e-idNo"></div></label>
  <label><span>地址</span><textarea id="addr" rows="2" autocomplete="street-address" maxlength="80"></textarea><div class="err" id="e-addr"></div></label>
+ <div class="two"><label><span>職業（可不填）</span><select id="job"></select></label><label><span>學歷（可不填）</span><select id="edu"></select></label></div>
  <details id="more"><summary>有舊卡，或想留 Email</summary><div class="stack">
   <label><span>舊的洄游卡號</span><input id="oldCard" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="R000123"><div class="err" id="e-oldCard"></div></label>
   <label><span>Email</span><input id="email" type="email" autocomplete="email" maxlength="60"><div class="err" id="e-email"></div></label></div></details>
@@ -28,4 +29,4 @@
 <main id="done" class="page" hidden tabindex="-1"><header><h1>給櫃台掃描</h1><p>櫃台掃完、給您卡片，才算辦好。</p></header><canvas id="qr" class="qr"></canvas>
  <div class="foot"><button class="main" id="clear">拿到卡片了</button><button id="edit">修改資料</button><p class="sub">圖裡有您的個資，請不要截圖傳給別人。</p></div></main>
 <main id="bye" class="page" hidden><header><h1>歡迎洄游</h1><p>這支手機上的資料已清除。</p></header><div class="foot"><button id="again">再登記一位</button></div></main>
-<script src="vendor/qrcode.js"></script><script src="vendor/ocr/tesseract.min.js" defer></script><script src="_pages/register/js/config.js?v=3"></script><script src="_pages/register/js/rules.js?v=3"></script><script src="_pages/register/js/store.js?v=3"></script><script src="_pages/register/js/qr.js?v=3"></script><script src="_pages/register/js/idcard.js?v=3"></script><script src="_pages/register/js/register.js?v=3"></script></body></html>
+<script src="vendor/qrcode.js"></script><script src="_pages/register/js/config.js?v=4"></script><script src="_pages/register/js/rules.js?v=4"></script><script src="_pages/register/js/store.js?v=4"></script><script src="_pages/register/js/qr.js?v=4"></script><script src="_pages/register/js/idcard.js?v=4"></script><script src="_pages/register/js/register.js?v=4"></script></body></html>

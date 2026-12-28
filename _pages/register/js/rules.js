@@ -39,6 +39,9 @@
     return d.getMonth() === +m[2] - 1 && s <= day() && +m[1] >= 1900;
   }
   const roc = s => { const [y, m, d] = (s || '').split('-').map(Number); return y > 1911 ? `民國 ${y - 1911} 年 ${m} 月 ${d} 日` : s || ''; };
+  // 可不填的兩題；要改選項改這裡
+  const JOBS = ['學生', '軍公教', '農林漁牧', '製造、營造', '商業、服務', '金融、保險', '資訊、科技', '醫療', '自由業', '家管', '退休', '其他'];
+  const EDUS = ['國小以下', '國中', '高中職', '專科', '大學', '研究所以上'];
   function checkPerson(p) {
     const e = {};
     if (!p.name || p.name.trim().length < 2) e.name = '請填完整姓名';
@@ -57,15 +60,15 @@
   const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
   function sum(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return pad(h.toString(16), 8); }
   function encodeVoucher(p) {
-    const body = b64(new TextEncoder().encode(JSON.stringify([p.rid, p.at, p.name, p.birth, p.idKind, p.idNo, p.phone, p.email || '', p.oldCard || '', p.addr || ''])));
+    const body = b64(new TextEncoder().encode(JSON.stringify([p.rid, p.at, p.name, p.birth, p.idKind, p.idNo, p.phone, p.email || '', p.oldCard || '', p.addr || '', p.job || '', p.edu || ''])));
     return HEAD + body + '.' + sum(body);
   }
   function decodeVoucher(s) {
     const m = /^HYK1\.([\w-]+)\.([0-9a-f]{8})$/.exec(s);
     if (!m || sum(m[1]) !== m[2]) return null;
     try {
-      const [rid, at, name, birth, idKind, idNo, ph, email, oldCard, addr] = JSON.parse(new TextDecoder().decode(unb64(m[1])));
-      const p = { rid, at, name, birth, idKind, idNo, phone: ph, email, oldCard, addr };
+      const [rid, at, name, birth, idKind, idNo, ph, email, oldCard, addr, job, edu] = JSON.parse(new TextDecoder().decode(unb64(m[1])));
+      const p = { rid, at, name, birth, idKind, idNo, phone: ph, email, oldCard, addr, job: JOBS.includes(job) ? job : '', edu: EDUS.includes(edu) ? edu : '' };
       const e = checkPerson(p); if (!p.addr) delete e.addr; // 兩頁可以分開更新，舊版登記頁沒有地址也收
       return /^[0-9a-f]{16}$/.test(rid) && Object.keys(e).length === 0 ? p : null;
     } catch { return null; }
@@ -91,5 +94,5 @@
   }
   const expiry = (m, days) => addDays(m.appliedAt, days);
   const mask = s => { s = String(s || ''); return s.length < 7 ? s : s.slice(0, 3) + '•'.repeat(s.length - 6) + s.slice(-3); };
-  g.Rules = { TYPES, pad, day, time, uid, addDays, cardNo, idOk, phone, checkPerson, roc, encodeVoucher, decodeVoucher, parseScan, expiry, mask };
+  g.Rules = { TYPES, JOBS, EDUS, pad, day, time, uid, addDays, cardNo, idOk, phone, checkPerson, roc, encodeVoucher, decodeVoucher, parseScan, expiry, mask };
 })(window);
