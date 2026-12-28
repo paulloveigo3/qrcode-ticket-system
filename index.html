@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';img-src 'self' data: blob:;media-src 'self' blob:;connect-src 'none';form-action 'none';base-uri 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>前場票務</title><link rel="stylesheet" href="css/app.css"></head>
+<body><header class="top"><h1>前場票務</h1><span class="test">測試版，資料只存在這台裝置</span>
+<nav id="nav"><button data-tab="scan">過票</button><button data-tab="sell">購票</button><button data-tab="card">洄游卡</button><button data-tab="log">紀錄</button><button data-tab="set">設定</button></nav></header>
+<main>
+<section id="t-scan" class="cols">
+ <div class="stack"><div id="result" class="result" role="status" aria-live="assertive"><b>請掃描</b></div>
+  <div id="cam" hidden class="stack"><video id="video" playsinline muted></video><div class="err" id="camErr"></div><button id="camOff">關閉相機</button></div>
+  <form id="manual" class="row"><input id="code" aria-label="票號或卡號" placeholder="票號或卡號" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="main">送出</button><button type="button" id="camOn">相機</button></form></div>
+ <div class="panel"><p class="sub">今日入館</p><div class="total" id="today">0</div><ul class="list" id="recent"></ul></div>
+</section>
+<section id="t-sell" class="cols" hidden><div class="types" id="types"></div>
+ <div class="panel stack"><div class="sum"><span>張數</span><b id="qty">0</b></div><div class="sum"><span>金額</span><b id="amt">0</b></div>
+  <label id="cashBox"><span>收到現金</span><input id="cash" inputmode="numeric" autocomplete="off"></label><div class="sum" id="changeBox"><span>找零</span><b id="change">—</b></div>
+  <div class="err" id="sellErr"></div><button class="main" id="sellIn">收款並入館</button><button id="sellPrint">收款並印票</button><button class="quiet" id="sellClear">清除</button></div></section>
+<section id="t-card" class="stack" hidden><div class="row"><input id="q" type="search" aria-label="搜尋洄游卡" placeholder="卡號、姓名或電話" autocomplete="off"><button id="collect" class="main">收登記</button><button id="add">手動新增</button><button id="qrOpen">登記 QR</button></div><div class="panel"><ul class="list" id="members"></ul></div></section>
+<section id="t-log" class="stack" hidden><div class="row"><input id="date" type="date" aria-label="日期"><button id="csv" class="push">匯出 CSV</button></div><div class="cols"><div class="panel"><h2>入館 <span id="logN"></span></h2><ul class="list" id="logs"></ul></div><div class="stack"><div class="panel"><ul class="list" id="byType"></ul></div><div class="panel"><h2>購票 <span id="saleN"></span></h2><ul class="list" id="sales"></ul></div></div></div></section>
+<section id="t-set" class="stack" hidden><div class="panel stack"><h2>票種</h2><table><thead><tr><th>賣</th><th>名稱</th><th>代號</th><th>票價</th><th>嗶聲</th></tr></thead><tbody id="typeRows"></tbody></table><div class="row"><button id="typeAdd">新增票種</button><button class="main push" id="typeSave">儲存</button></div><div class="err" id="typeErr"></div></div>
+ <div class="panel stack"><h2>登記頁網址</h2><form class="row" id="urlForm"><input id="url" type="url" aria-label="登記頁網址"><button class="main">儲存</button></form><div class="err" id="urlErr"></div></div>
+ <div class="panel stack"><h2>備份</h2><p class="sub">檔案含個資，請妥善保管。匯入會合併，不會刪掉現有資料。</p><div class="row"><button id="exp">匯出</button><button id="imp">匯入</button><input type="file" id="file" accept=".json" hidden></div></div></section>
+</main>
+<dialog id="dlg"></dialog><div id="toast" role="status" hidden><span></span><button>復原</button></div><div id="print"></div>
+<script src="vendor/qrcode.js"></script><script src="vendor/jsqr.js"></script><script src="js/config.js"></script><script src="js/rules.js"></script><script src="js/store.js"></script><script src="js/qr.js"></script><script src="js/app.js"></script></body></html>
