@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'wasm-unsafe-eval';worker-src 'self';style-src 'self';img-src 'self' data: blob:;media-src 'self' blob:;connect-src 'self';form-action 'none';base-uri 'none'">
-<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="format-detection" content="telephone=no"><title>洄游卡登記</title><link rel="stylesheet" href="css/app.css"><link rel="stylesheet" href="css/register.css"></head>
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="format-detection" content="telephone=no"><title>洄游卡登記</title><link rel="stylesheet" href="_pages/register/css/app.css?v=2"><link rel="stylesheet" href="_pages/register/css/register.css?v=2"></head>
 <body class="reg">
 <p id="trial" class="trial" hidden>試用版，請填假資料，櫃台還不能領卡</p>
 <main id="start" class="page">
@@ -9,7 +9,7 @@
  <svg class="fish" viewBox="0 0 320 150" aria-hidden="true"><path class="w" d="M0 112q40-18 80 0t80 0 80 0 80 0v38H0z"/><g><path d="M92 74c26-34 82-38 124-6 10-10 24-18 38-18-8 10-10 18-10 26s4 18 12 28c-16-2-30-10-40-20-42 28-98 24-124-10z"/><circle cx="118" cy="70" r="4.5"/></g><path class="w b" d="M0 128q40-16 80 0t80 0 80 0 80 0v22H0z"/></svg>
  <div class="foot"><button class="main" id="scan">掃證件，自動填</button><button id="manual">自己填</button><p class="sub">只讀取文字。照片不儲存，也不會離開這支手機。</p></div>
 </main>
-<section id="cam" class="cam" hidden aria-label="掃描證件"><video id="video" playsinline muted autoplay></video><div class="hole"><i></i></div><p id="hint" role="status">身分證正面放進框裡</p>
+<section id="cam" class="cam" hidden aria-label="掃描證件"><video id="video" playsinline muted autoplay></video><div class="hole"><i></i></div><p id="hint" role="status"></p><ul id="chips"></ul>
  <div class="ctl"><button id="camClose">取消</button><button id="shot" aria-label="拍照"></button><button id="pick">選照片</button></div><input type="file" id="file" accept="image/*" hidden></section>
 <main id="f" class="page" hidden><header><h1>核對資料</h1><p id="tip" hidden></p></header>
 <form id="form" class="stack" novalidate>
@@ -17,6 +17,7 @@
  <div role="group" aria-labelledby="lb"><span class="lab" id="lb">生日</span><div class="birth"><select id="y" aria-label="出生年"></select><select id="m" aria-label="月"></select><select id="d" aria-label="日"></select></div><div class="err" id="e-birth"></div></div>
  <label><span>手機或電話</span><input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0912345678"><div class="err" id="e-phone"></div></label>
  <label><span>證件末四碼</span><input id="idNo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="4"><div class="err" id="e-idNo"></div></label>
+ <label><span>地址</span><textarea id="addr" rows="2" autocomplete="street-address" maxlength="80"></textarea><div class="err" id="e-addr"></div></label>
  <details id="more"><summary>有舊卡，或想留 Email</summary><div class="stack">
   <label><span>舊的洄游卡號</span><input id="oldCard" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="R000123"><div class="err" id="e-oldCard"></div></label>
   <label><span>Email</span><input id="email" type="email" autocomplete="email" maxlength="60"><div class="err" id="e-email"></div></label></div></details>
@@ -27,4 +28,4 @@
 <main id="done" class="page" hidden tabindex="-1"><header><h1>給櫃台掃描</h1><p>櫃台掃完、給您卡片，才算辦好。</p></header><canvas id="qr" class="qr"></canvas>
  <div class="foot"><button class="main" id="clear">拿到卡片了</button><button id="edit">修改資料</button><p class="sub">圖裡有您的個資，請不要截圖傳給別人。</p></div></main>
 <main id="bye" class="page" hidden><header><h1>歡迎洄游</h1><p>這支手機上的資料已清除。</p></header><div class="foot"><button id="again">再登記一位</button></div></main>
-<script src="vendor/qrcode.js"></script><script src="vendor/ocr/tesseract.min.js" defer></script><script src="js/config.js"></script><script src="js/rules.js"></script><script src="js/store.js"></script><script src="js/qr.js"></script><script src="js/idcard.js"></script><script src="js/register.js"></script></body></html>
+<script src="vendor/qrcode.js"></script><script src="vendor/ocr/tesseract.min.js" defer></script><script src="_pages/register/js/config.js?v=2"></script><script src="_pages/register/js/rules.js?v=2"></script><script src="_pages/register/js/store.js?v=2"></script><script src="_pages/register/js/qr.js?v=2"></script><script src="_pages/register/js/idcard.js?v=2"></script><script src="_pages/register/js/register.js?v=2"></script></body></html>
