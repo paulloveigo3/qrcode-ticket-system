@@ -38,6 +38,7 @@
     const d = new Date(+m[1], +m[2] - 1, +m[3]);
     return d.getMonth() === +m[2] - 1 && s <= day() && +m[1] >= 1900;
   }
+  const roc = s => { const [y, m, d] = (s || '').split('-').map(Number); return y > 1911 ? `民國 ${y - 1911} 年 ${m} 月 ${d} 日` : s || ''; };
   function checkPerson(p) {
     const e = {};
     if (!p.name || p.name.trim().length < 2) e.name = '請填完整姓名';
@@ -90,5 +91,5 @@
   }
   const expiry = (m, days) => addDays(m.appliedAt, days);
   const mask = s => { s = String(s || ''); return s.length < 7 ? s : s.slice(0, 3) + '•'.repeat(s.length - 6) + s.slice(-3); };
-  g.Rules = { TYPES, pad, day, time, uid, addDays, cardNo, idOk, phone, checkPerson, encodeVoucher, decodeVoucher, parseScan, expiry, mask };
+  g.Rules = { TYPES, pad, day, time, uid, addDays, cardNo, idOk, phone, checkPerson, roc, encodeVoucher, decodeVoucher, parseScan, expiry, mask };
 })(window);

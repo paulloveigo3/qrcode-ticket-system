@@ -36,38 +36,44 @@
     for (const l of lines) { const m = /名([\u4e00-\u9fff]{2,4})$/.exec(l); if (m && !LABEL.test(m[1])) return m[1]; }
     return lines.filter(l => l.length >= 2 && l.length <= 4 && !LABEL.test(l)).sort((a, b) => b.length - a.length)[0] || '';
   }
+  const AZ = { tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789' };
+  const see = async (cv, psm, extra = {}) => { const w = await prepare(); await w.setParameters({ tessedit_pageseg_mode: psm, tessedit_char_whitelist: '', ...extra }); const t = (await w.recognize(cv)).data.text; cv.width = cv.height = 1; return t; };
+  const part = (card, [x, y, ww, hh, up, psm, extra]) => see(crop(card, x, y, ww, hh, up), psm, extra);
+  // 每一項由近到遠試幾種看法，讀到就停；順序是在各種歪斜、模糊、陰影的測試圖上排出來的
+  const tries = async (card, find, list) => { for (const q of list) { const v = find(await part(card, q)); if (v) return v; } return ''; };
   // 版面固定：姓名在左上、生日在中間、號碼在右下。先各看各的，沒讀到再看整張
-  // 一次只讀一張；同時讀會互相蓋掉設定
-  let line = Promise.resolve();
-  const read = (card, onProgress) => { const next = line.then(() => one(card, onProgress)); line = next.catch(() => {}); return next; };
-  async function one(card, onProgress) {
-    const w = await prepare(onProgress), out = { name: '', birth: '', last4: '' }; clean(card);
-    const see = async (cv, psm, extra = {}) => { await w.setParameters({ tessedit_pageseg_mode: psm, tessedit_char_whitelist: '', ...extra }); const t = (await w.recognize(cv)).data.text; cv.width = cv.height = 1; return t; };
-    // 每一項由近到遠試幾種看法，讀到就停；順序是在各種歪斜、模糊、陰影的測試圖上排出來的
-    const AZ = { tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789' };
-    const tries = async (find, list) => { for (const [x, y, ww, hh, up, psm, extra] of list) { const v = find(await see(crop(card, x, y, ww, hh, up), psm, extra)); if (v) return v; } return ''; };
-    const names = []; for (const [x, y, ww, hh, up, psm] of [[0, .12, .72, .34, .55, '6'], [.13, .16, .56, .22, .55, '7'], [0, .12, .72, .34, 1, '6'], [.13, .12, .58, .3, .4, '11']]) { const v = findName(await see(crop(card, x, y, ww, hh, up), psm)); if (v) names.push(v); if (v.length >= 3 && names.filter(q => q === v).length > 1 || names.length > 2) break; }
-    out.name = names.sort((a, b) => names.filter(q => q === b).length - names.filter(q => q === a).length || b.length - a.length)[0] || '';
-    out.birth = await tries(findBirth, [[0, .4, .8, .3, .8, '6'], [.1, .44, .62, .2, 1, '7'], [.14, .47, .5, .16, .7, '7'], [0, .42, .75, .28, .5, '6'], [.1, .44, .62, .22, 1.4, '6']]);
-    let id = await tries(findId, [[.5, .74, .5, .26, 1, '6', AZ], [.55, .8, .45, .18, .7, '7', AZ], [.4, .68, .6, .32, .8, '11', AZ]]);
-    if (!id || !out.birth) { const all = await see(crop(card, 0, 0, 1, 1, .8), '11'); id ||= findId(all); out.birth ||= findBirth(all, true); }
-    out.last4 = id.slice(-4); id = ''; card.width = card.height = 1; return out;
+  async function front(card, want, tell) {
+    let n = 0; const got = (k, v) => { if (v) { n++; tell(k, v); } return v; };
+    if (want.has('birth')) got('birth', await tries(card, findBirth, [[0, .4, .8, .3, .8, '6'], [.1, .44, .62, .2, 1, '7'], [.14, .47, .5, .16, .7, '7'], [0, .42, .75, .28, .5, '6'], [.1, .44, .62, .22, 1.4, '6']]));
+    if (want.has('last4')) got('last4', (await tries(card, findId, [[.5, .74, .5, .26, 1, '6', AZ], [.55, .8, .45, .18, .7, '7', AZ], [.4, .68, .6, .32, .8, '11', AZ]])).slice(-4));
+    if (want.has('name')) {
+      const names = []; for (const q of [[0, .12, .72, .34, .55, '6'], [.13, .16, .56, .22, .55, '7'], [0, .12, .72, .34, 1, '6'], [.13, .12, .58, .3, .4, '11']]) { const v = findName(await part(card, q)); if (v) names.push(v); if (v.length >= 3 && names.filter(q => q === v).length > 1 || names.length > 2) break; }
+      got('name', names.sort((a, b) => names.filter(q => q === b).length - names.filter(q => q === a).length || b.length - a.length)[0]);
+    }
+    return n;
   }
   // 背面只找住址：從縣市開始、到幾號幾樓為止；父母、配偶、出生地都不取
   const CITY = '臺北市 新北市 桃園市 臺中市 臺南市 高雄市 基隆市 新竹市 嘉義市 新竹縣 苗栗縣 彰化縣 南投縣 雲林縣 嘉義縣 屏東縣 宜蘭縣 花蓮縣 臺東縣 澎湖縣 金門縣 連江縣'.split(' ');
   function findAddr(t) {
-    const s = t.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/[^\u4e00-\u9fff0-9\-]/g, '').replace(/台([北中南東])/g, '臺$1').replace(/住址/g, ''); let best = '';
+    // 換行先留著：門牌後面不跨行，才不會把下一行的雜點接上去
+    const s = t.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/[^\u4e00-\u9fff0-9\-\n]/g, '').replace(/\n+/g, '\n').replace(/台([北中南東])/g, '臺$1').replace(/住址/g, '').replace(/([里村]\n?\d{1,3})[^\d鄰\n]/g, '$1鄰'); let best = '';
     for (let i = 0; i + 8 < s.length; i++) {
       const w = s.slice(i, i + 3), c = CITY.find(q => q === w) || CITY.find(q => q[2] === w[2] && (q[0] === w[0]) + (q[1] === w[1]) === 1); if (!c) continue;
-      const m = /^[^號]{4,44}?\d[^號]{0,4}號(?:之\d+)?(?:[\d一二三四五六七八九十]{1,3}樓)?(?:之\d+)?(?:[\d-]{1,5}室)?/.exec(s.slice(i + 3)); if (m) best = c + m[0]; // 取最靠近門牌的那個縣市
+      const m = /^[^號]{4,46}?\d[^號\n]{0,4}號(?:之\d{1,2})?(?:[\d一二三四五六七八九十]{1,3}樓)?(?:之\d{1,2})?(?:[\d-]{1,5}室)?/.exec(s.slice(i + 3)); if (m) best = c + m[0].replace(/\n/g, ''); // 取最靠近門牌的那個縣市
     }
     return best;
   }
-  async function back(card, onProgress) {
-    const w = await prepare(onProgress); clean(card); let addr = '';
-    for (const [x, y, ww, hh, up, psm] of [[0, .46, 1, .34, 1, '6'], [.1, .4, .9, .42, .7, '6'], [0, .3, 1, .6, .8, '11']]) { const cv = crop(card, x, y, ww, hh, up); await w.setParameters({ tessedit_pageseg_mode: psm, tessedit_char_whitelist: '' }); addr = findAddr((await w.recognize(cv)).data.text); cv.width = cv.height = 1; if (addr) break; }
-    card.width = card.height = 1; return { addr };
+  async function back(card, want, tell) {
+    if (!want.has('addr')) return 0; const v = await tries(card, findAddr, [[0, .46, 1, .34, 1, '6'], [.1, .4, .9, .42, .7, '6'], [0, .3, 1, .6, .8, '11']]); if (v) tell('addr', v); return v ? 1 : 0;
   }
-  const readBack = (card, onProgress) => { const next = line.then(() => back(card, onProgress)); line = next.catch(() => {}); return next; };
-  g.IdCard = { prepare, read, readBack, _: { findAddr, findId, findBirth, findName } };
+  // 一次只讀一張；同時讀會互相蓋掉設定
+  let line = Promise.resolve();
+  const scan = (card, want, tell) => { const next = line.then(async () => {
+    await prepare(); clean(card); const a = ['name', 'birth', 'last4'].some(k => want.has(k)), b = want.has('addr'); let n = 0, turn = a ? [front, back] : [back];
+    if (a && b) { const t = (await part(card, [0, 0, 1, 1, .5, '11'])).replace(/\s/g, ''), f = (t.match(/姓名|性別|統一|編號|發證|換發|年月日/g) || []).length, r = (t.match(/配偶|役別|出生地|住址|父|母/g) || []).length; if (r > f) turn = [back]; else if (f > r) turn = [front]; }
+    else if (a) turn = [front];
+    for (const go of turn) if (n = await go(card, want, tell)) break;
+    card.width = card.height = 1; return n;
+  }); line = next.catch(() => {}); return next; };
+  g.IdCard = { prepare, scan, _: { findAddr, findId, findBirth, findName } };
 })(window);

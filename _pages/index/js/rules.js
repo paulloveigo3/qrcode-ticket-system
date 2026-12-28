@@ -38,11 +38,13 @@
     const d = new Date(+m[1], +m[2] - 1, +m[3]);
     return d.getMonth() === +m[2] - 1 && s <= day() && +m[1] >= 1900;
   }
+  const roc = s => { const [y, m, d] = (s || '').split('-').map(Number); return y > 1911 ? `民國 ${y - 1911} 年 ${m} 月 ${d} 日` : s || ''; };
   function checkPerson(p) {
     const e = {};
     if (!p.name || p.name.trim().length < 2) e.name = '請填完整姓名';
     if (!birthOk(p.birth)) e.birth = '請選正確的生日';
     if (!/^[A-Z0-9]{4}$/.test(p.idNo || '')) e.idNo = '請填證件號碼最後四個字';
+    if (!p.addr || p.addr.trim().length < 6) e.addr = '請填完整地址';
     if (!phone(p.phone)) e.phone = '電話不對，例如 0912345678';
     if (!mailOk(p.email)) e.email = 'Email 格式不對';
     if (p.oldCard && !cardNo(p.oldCard)) e.oldCard = '卡號不對，例如 R000123';
@@ -55,16 +57,17 @@
   const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
   function sum(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return pad(h.toString(16), 8); }
   function encodeVoucher(p) {
-    const body = b64(new TextEncoder().encode(JSON.stringify([p.rid, p.at, p.name, p.birth, p.idKind, p.idNo, p.phone, p.email || '', p.oldCard || ''])));
+    const body = b64(new TextEncoder().encode(JSON.stringify([p.rid, p.at, p.name, p.birth, p.idKind, p.idNo, p.phone, p.email || '', p.oldCard || '', p.addr || ''])));
     return HEAD + body + '.' + sum(body);
   }
   function decodeVoucher(s) {
     const m = /^HYK1\.([\w-]+)\.([0-9a-f]{8})$/.exec(s);
     if (!m || sum(m[1]) !== m[2]) return null;
     try {
-      const [rid, at, name, birth, idKind, idNo, ph, email, oldCard] = JSON.parse(new TextDecoder().decode(unb64(m[1])));
-      const p = { rid, at, name, birth, idKind, idNo, phone: ph, email, oldCard };
-      return /^[0-9a-f]{16}$/.test(rid) && Object.keys(checkPerson(p)).length === 0 ? p : null;
+      const [rid, at, name, birth, idKind, idNo, ph, email, oldCard, addr] = JSON.parse(new TextDecoder().decode(unb64(m[1])));
+      const p = { rid, at, name, birth, idKind, idNo, phone: ph, email, oldCard, addr };
+      const e = checkPerson(p); if (!p.addr) delete e.addr; // 兩頁可以分開更新，舊版登記頁沒有地址也收
+      return /^[0-9a-f]{16}$/.test(rid) && Object.keys(e).length === 0 ? p : null;
     } catch { return null; }
   }
 
@@ -88,5 +91,5 @@
   }
   const expiry = (m, days) => addDays(m.appliedAt, days);
   const mask = s => { s = String(s || ''); return s.length < 7 ? s : s.slice(0, 3) + '•'.repeat(s.length - 6) + s.slice(-3); };
-  g.Rules = { TYPES, pad, day, time, uid, addDays, cardNo, idOk, phone, checkPerson, encodeVoucher, decodeVoucher, parseScan, expiry, mask };
+  g.Rules = { TYPES, pad, day, time, uid, addDays, cardNo, idOk, phone, checkPerson, roc, encodeVoucher, decodeVoucher, parseScan, expiry, mask };
 })(window);

@@ -38,7 +38,7 @@
     const exp = R.expiry(m, C.cardDays), swap = () => $('result').append(btn('換新卡', () => renew(m), 'main')); if (R.day() > exp) { sound.bad(); result('bad', '洄游卡過期', m.cardNo + ' ' + m.name, '到期日 ' + exp); return swap(); }
     const r = await store.addEntry({ id: `c:${m.id}:${R.day()}`, type: '洄游卡', code: m.cardNo, via: 'card' });
     if (r.dup) { sound.dup(); result('warn', '今天來過了', m.cardNo + ' ' + m.name, r.dup.time); swap(); return r; }
-    sound.ok(1); result('ok', m.name, m.cardNo, '生日 ' + m.birth); swap(); refresh(); return r;
+    sound.ok(1); result('ok', m.name, m.cardNo, '生日 ' + R.roc(m.birth)); swap(); refresh(); return r;
   }
   // 重辦：掃舊卡後按「換新卡」，再掃新卡就好。人的資料沿用，舊卡留在紀錄裡
   async function renew(m) {
@@ -112,7 +112,7 @@
   };
   async function memberForm(p, old) {
     busyDialog = true; const next = await store.nextCard(); const card = el('input', { placeholder: 'R000123', autocomplete: 'off', maxLength: 12, spellcheck: false }), err = el('div', { className: 'err' });
-    open(el('h2', { textContent: old ? '換發洄游卡' : '發洄游卡' }), facts([['姓名', p.name], ['生日', p.birth], ['證件末四碼', p.idNo], ['電話', p.phone], ['Email', p.email], ['原卡', old ? old.cardNo : p.oldCard]]),
+    open(el('h2', { textContent: old ? '換發洄游卡' : '發洄游卡' }), facts([['姓名', p.name], ['生日', R.roc(p.birth)], ['證件末四碼', p.idNo], ['地址', p.addr], ['電話', p.phone], ['Email', p.email], ['原卡', old ? old.cardNo : p.oldCard]]),
       el('p', { className: 'sub', textContent: '請核對證件本人與內容' }),
       el('form', { className: 'stack', onsubmit: ev => { ev.preventDefault(); save(); } }, el('label', {}, el('span', { textContent: '新卡號' }), card, err), next && next !== '' ? btn('用下一張 ' + next, () => { card.value = next; save(); }) : null, el('div', { className: 'row' }, btn('取消', close), el('button', { className: 'main push', textContent: '發卡' })))); card.focus();
     let on = false; const save = guard(async () => {
@@ -125,11 +125,11 @@
     });
   }
   $('add').onclick = () => { busyDialog = true; const F = {}, f = (k, l, o = {}) => { const i = el('input', { autocomplete: 'off', ...o }), e = el('div', { className: 'err' }); F[k] = [i, e]; return el('label', {}, el('span', { textContent: l }), i, e); };
-    open(el('h2', { textContent: '手動新增' }), el('form', { className: 'stack', noValidate: true, onsubmit: guard(async ev => { ev.preventDefault(); const p = { name: F.name[0].value.trim(), birth: F.birth[0].value, idNo: F.idNo[0].value.trim().toUpperCase(), phone: R.phone(F.phone[0].value), email: F.email[0].value.trim(), oldCard: '' }; p.idKind = 'last4'; const e = R.checkPerson(p); let first; for (const k in F) { F[k][1].textContent = e[k] || ''; F[k][0].setAttribute('aria-invalid', !!e[k]); if (e[k] && !first) first = F[k][0]; } if (first) return first.focus(); memberForm(p, await store.memberByPerson(p)); }) },
-      f('name', '姓名', { maxLength: 40 }), f('birth', '生日', { type: 'date', min: '1900-01-01', max: R.day() }), f('idNo', '證件末四碼', { maxLength: 4 }), f('phone', '電話', { inputMode: 'tel' }), f('email', 'Email，可不填'), el('div', { className: 'row' }, btn('取消', close), el('button', { className: 'main push', textContent: '下一步' })))); F.name[0].focus(); };
+    open(el('h2', { textContent: '手動新增' }), el('form', { className: 'stack', noValidate: true, onsubmit: guard(async ev => { ev.preventDefault(); const p = { name: F.name[0].value.trim(), birth: F.birth[0].value, idNo: F.idNo[0].value.trim().toUpperCase(), addr: F.addr[0].value.trim(), phone: R.phone(F.phone[0].value), email: F.email[0].value.trim(), oldCard: '' }; p.idKind = 'last4'; const e = R.checkPerson(p); let first; for (const k in F) { F[k][1].textContent = e[k] || ''; F[k][0].setAttribute('aria-invalid', !!e[k]); if (e[k] && !first) first = F[k][0]; } if (first) return first.focus(); memberForm(p, await store.memberByPerson(p)); }) },
+      f('name', '姓名', { maxLength: 40 }), f('birth', '生日', { type: 'date', min: '1900-01-01', max: R.day() }), f('idNo', '證件末四碼', { maxLength: 4 }), f('addr', '地址', { maxLength: 80 }), f('phone', '電話', { inputMode: 'tel' }), f('email', 'Email，可不填'), el('div', { className: 'row' }, btn('取消', close), el('button', { className: 'main push', textContent: '下一步' })))); F.name[0].focus(); };
   function showMember(m) {
     const exp = R.expiry(m, C.cardDays), dead = R.day() > exp;
-    open(el('h2', { textContent: m.name }), facts([['卡號', m.cardNo], ['到期', exp + (dead ? '，已過期' : '')], ['生日', m.birth], ['證件末四碼', m.idNo], ['電話', m.phone], ['Email', m.email], ['舊卡', (m.oldCards || []).join('、')]]),
+    open(el('h2', { textContent: m.name }), facts([['卡號', m.cardNo], ['到期', exp + (dead ? '，已過期' : '')], ['生日', R.roc(m.birth)], ['證件末四碼', m.idNo], ['地址', m.addr], ['電話', m.phone], ['Email', m.email], ['舊卡', (m.oldCards || []).join('、')]]),
       el('div', { className: 'row' }, dead ? btn('換新卡', () => renew(m), 'main') : btn('入館', guard(async () => { close(); go('scan'); await admitCard(m); }), 'main'), dead ? null : btn('換新卡', () => renew(m)), btn('刪除', guard(async () => { close(); await store.setVoid('members', m.id, true); refresh(); toast('已刪除' + m.name, () => store.setVoid('members', m.id, false)); })), btn('關閉', close, 'quiet push')));
   }
   let qn = 0; async function drawMembers() { const n = ++qn, a = await store.members($('q').value); if (n !== qn) return; $('members').replaceChildren(...(a.length ? a.slice(0, 100).map(m => { const dead = R.day() > R.expiry(m, C.cardDays); return el('li', {}, el('div', { className: 'grow' }, el('strong', { textContent: m.name }), el('div', { className: 'sub', textContent: m.cardNo + (dead ? '，已過期' : '') })), btn('查看', () => showMember(m))); }) : [el('li', { className: 'sub', textContent: $('q').value ? '查無資料' : '還沒有洄游卡資料' })])); if (a.length > 100) $('members').append(el('li', { className: 'sub', textContent: `還有 ${a.length - 100} 筆，請輸入關鍵字` })); }
