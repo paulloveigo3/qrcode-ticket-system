@@ -2141,21 +2141,39 @@ function validateLostCipherConfig_(p) {
   return {blocked:blocked,reissues:reissues};
 }
 
+const LOST_KEEP='alphauma.front.lost-list.v1';
+let lostCipherAt_ = 0;
+// 註銷清單：十分鐘內下載過就直接用；網路斷斷續續時用上次下載成功的那份。從來沒下載成功過才不放行。
 async function loadLostCipherConfig_() {
+  if(lostCipherAt_ && Date.now()-lostCipherAt_<600000) return;
   if(lostCipherLoading_) return lostCipherLoading_;
   lostCipherLoading_=(async()=>{
-    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000);
-    try {
-      const url=new URL('data/lost-ticket-config.json',window.location.href);
-      url.searchParams.set('_',String(Date.now()));
-      const res=await fetch(url.href,{cache:'no-store',signal:ctrl.signal});
-      if(!res.ok) throw new Error('清單 HTTP '+res.status);
-      const next=validateLostCipherConfig_(await res.json());
-      lostCipherConfig_=next;
-    } finally {clearTimeout(timer);}
+    let last=null;
+    for(let i=0;i<2;i++){
+      const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),i?6000:3500);
+      try {
+        const url=new URL('data/lost-ticket-config.json',window.location.href);
+        url.searchParams.set('_',String(Date.now()));
+        const res=await fetch(url.href,{cache:'no-store',signal:ctrl.signal});
+        if(!res.ok) throw new Error('清單 HTTP '+res.status);
+        const raw=await res.json();
+        lostCipherConfig_=validateLostCipherConfig_(raw); lostCipherAt_=Date.now();
+        try {localStorage.setItem(LOST_KEEP,JSON.stringify(raw));} catch(e){/* 空間不夠就只留在這次 */}
+        return;
+      } catch(e) {last=e;} finally {clearTimeout(timer);}
+    }
+    if(!lostCipherConfig_.blocked.size) {
+      let kept=null; try {kept=JSON.parse(localStorage.getItem(LOST_KEEP)||'null');} catch(e){/* 讀不到當沒有 */}
+      if(!kept) throw new Error('網路不穩，還沒拿到註銷清單');
+      lostCipherConfig_=validateLostCipherConfig_(kept);
+    }
+    lostCipherAt_=Date.now()-540000; // 用的是上次那份：一分鐘後再試著更新
+    console.warn('註銷清單沒有更新到，先用上次的',last);
   })();
   try {await lostCipherLoading_;} finally {lostCipherLoading_=null;}
 }
+window.setTimeout(()=>void loadLostCipherConfig_().catch(()=>{}),500);
+window.addEventListener('online',()=>void loadLostCipherConfig_().catch(()=>{}));
 async function resolveReissuedAesTicket_(raw) {
   let hex; try {hex=canonicalCipher_(raw);} catch(e){return null;}
   if(lostCipherConfig_.blocked.has(hex)) return null;
