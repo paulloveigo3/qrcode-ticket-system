@@ -1,7 +1,7 @@
 /* 原本的 style.css 原封不動放在 front.css；這裡只補字型與洄游卡視窗 */
-@font-face{font-family:'Material Icons Round';src:url(../vendor/front/icons.woff2) format('woff2');font-display:block}
-@font-face{font-family:'Roboto Mono';font-weight:400;src:url(../vendor/front/roboto-mono-latin-400-normal.woff2) format('woff2');font-display:swap}
-@font-face{font-family:'Roboto Mono';font-weight:700;src:url(../vendor/front/roboto-mono-latin-700-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Material Icons Round';src:url(../../../vendor/front/icons.woff2) format('woff2');font-display:block}
+@font-face{font-family:'Roboto Mono';font-weight:400;src:url(../../../vendor/front/roboto-mono-latin-400-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Roboto Mono';font-weight:700;src:url(../../../vendor/front/roboto-mono-latin-700-normal.woff2) format('woff2');font-display:swap}
 .material-icons-round{font-family:'Material Icons Round';font-weight:400;font-style:normal;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;word-wrap:normal;direction:ltr;-webkit-font-feature-settings:'liga';-webkit-font-smoothing:antialiased}
 .card-facts{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 14px;text-align:left;font-size:.92rem;line-height:1.45}.card-facts dt{color:#777}.card-facts dd{margin:0;overflow-wrap:anywhere;font-weight:500}
 .card-row{display:flex;gap:8px;margin-bottom:6px}.card-row input{flex:1;min-width:0;padding:11px;border:1px solid #ccc;border-radius:8px;font-size:1.05rem;color:#000;background:#fff}.card-row .icon-btn{width:46px;height:46px;border-radius:8px;border-color:#ccc;color:#333!important;flex:none}.card-err{min-height:1.4em;color:#c62828;font-size:.85rem;text-align:left}.card-swap{margin-top:10px}
