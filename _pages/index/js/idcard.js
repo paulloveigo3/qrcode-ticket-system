@@ -57,5 +57,7 @@
     card.width = card.height = 1;
     for (const k in r) if (want.has(k)) { n++; tell(k, ...r[k]); } return n;
   }
-  g.IdCard = { prepare, scan };
+  // 整張圖讀成一行一行的字（舊紙票用）
+  async function lines(bmp) { await prepare(); const id = ++no; return new Promise((a, b) => { wait.set(id, [a, b]); w.postMessage({ id, bmp }, [bmp]); }); }
+  g.IdCard = { prepare, scan, lines };
 })(window);

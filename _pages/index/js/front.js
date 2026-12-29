@@ -95,7 +95,7 @@ function init() {
   setDisplay('READY', 'waiting');
   addSystemLog('前端已啟動');
   drawQr(document.getElementById('pairingQr'), 'GATELINK_PAIRING_ACTION');
-  Cards.init(); Boss.init(); Pair.init();
+  Cards.init(); Boss.init(); Pair.init(); Paper.init();
   state.uiReady = true;
 
   closeKeyboardModal();
@@ -243,7 +243,7 @@ function handleDocumentClick(event) {
   if (els.ticketSummaryModal?.classList.contains('active')) return;
   if (state.scannerModalEl?.classList.contains('active')) return;
   if (event.target === els.keyboardTestInput) return;
-  if ((Cards.open() || Boss.open() || Pair.open())) return;
+  if ((Cards.open() || Boss.open() || Pair.open() || Paper.open())) return;
   focusTrap();
 }
 
@@ -568,7 +568,7 @@ async function fetchTodayTicketSummary(forceRefresh) {
 
 function ticketTypeOf(code) { return /^B\d{7}$/i.test(code) ? 'ABN' : Rules.looksCard(code) ? 'RC' : extractPrefix(code); }
 function localTicketSummary() {
-  const n = {}; state.localHistory.forEach((x) => { if (x && x.status === 'ok') { const k = ticketTypeOf(x.code); n[k] = (n[k] || 0) + 1; } });
+  const n = {}; state.localHistory.forEach((x) => { if (x && x.status === 'ok') { const k = x.ticketCategory || ticketTypeOf(x.code); n[k] = (n[k] || 0) + 1; } });
   return Object.keys(n).map((code) => ({ code, name: resolveSoundRule(code).name || code, count: n[code] })).sort((a, b) => b.count - a.count);
 }
 
@@ -1742,7 +1742,7 @@ function handleScannerKeydown(event) {
   if (!state.accessGranted) return;
   if (els.keyboardModal?.classList.contains('active')) return;
   if (els.pairingModal?.classList.contains('active')) return;
-  if (state.scannerRunning || (Cards.open() || Boss.open() || Pair.open())) return;
+  if (state.scannerRunning || (Cards.open() || Boss.open() || Pair.open() || Paper.open())) return;
 
   if (event.key === 'Enter') {
     if (state.scanBuffer.length > 0) {
@@ -1770,7 +1770,7 @@ function handleScannerKeydown(event) {
 function focusTrap() {
   if (!state.accessGranted) return;
   if (els.keyboardModal?.classList.contains('active')) return;
-  if (state.scannerRunning || (Cards.open() || Boss.open() || Pair.open())) return;
+  if (state.scannerRunning || (Cards.open() || Boss.open() || Pair.open() || Paper.open())) return;
   els.scanInputTrap?.focus({ preventScroll: true });
 }
 
@@ -2075,7 +2075,7 @@ async function runSync(silent) {
     if (Array.isArray(res.data)) {
       // 傳輸途中新掃的還沒進雲端，要留在畫面上
       const cloud = fromCloud(res.data), have = new Set(cloud.map((x) => x.code));
-      const wait = state.uploadQueue.filter((x) => x.content && x.kind !== 'member' && x.kind !== 'void' && x.time.startsWith(today) && !have.has(x.content)).reverse().map((x) => ({ code: x.content, time: x.time.slice(11), fullTime: x.time, status: 'ok', className: 'st-ok' }));
+      const wait = state.uploadQueue.filter((x) => x.content && x.kind !== 'member' && x.kind !== 'void' && x.time.startsWith(today) && !have.has(x.content)).reverse().map((x) => ({ code: x.content, time: x.time.slice(11), fullTime: x.time, status: 'ok', className: 'st-ok', ticketCategory: x.ticketCategory }));
       state.localHistory = [...wait, ...cloud];
     }
     state.todayVisitorCount = getLocalSuccessCount();
