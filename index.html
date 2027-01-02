@@ -8,7 +8,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'wasm-unsafe-eval';worker-src 'self';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src 'self' data: https://fonts.gstatic.com;img-src 'self' data: blob:;media-src 'self' blob:;connect-src 'self' https://script.google.com https://script.googleusercontent.com;form-action 'none';base-uri 'none'">
   <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="_pages/index/css/front-extra.css?v=19"><link rel="stylesheet" href="_pages/index/css/front.css?v=19">
+  <link rel="stylesheet" href="_pages/index/css/front-extra.css?v=20"><link rel="stylesheet" href="_pages/index/css/front.css?v=20">
 </head>
 <body>
   <div class="header" id="headerBar">
@@ -90,6 +90,12 @@
     <div class="card-row"><input id="cardNo" aria-label="新卡號" placeholder="掃新卡，或輸入 R000123" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12"><button class="icon-btn" id="cardCam" type="button" aria-label="用相機掃新卡"><span class="material-icons-round">qr_code_scanner</span></button></div>
     <div class="card-err" id="cardErr" role="alert"></div><button class="primary-btn" type="submit">發卡</button><button class="secondary-btn" id="cardNext" type="button" hidden></button><button class="secondary-btn" id="cardCancel" type="button">取消</button></form></div>
 
+  <div id="find-modal" class="modal" aria-hidden="true"><form class="pairing-box keyboard-box" id="findForm" novalidate>
+    <div class="pairing-text">沒帶卡，查卡號</div>
+    <label class="find-row"><span>身分證號碼，或末四碼</span><input id="findId" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10"></label>
+    <label class="find-row"><span>民國生日</span><input id="findBirth" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="例如 0750312"><b id="findSay" role="status"></b></label>
+    <div class="card-err" id="findErr" role="alert"></div><button class="primary-btn" type="submit">查詢</button><button class="secondary-btn" id="findCancel" type="button">取消</button></form></div>
+
   <div id="pair-modal" class="modal" aria-hidden="true"><form class="pairing-box" id="pairForm" novalidate>
     <div class="pairing-text">輸入連線密碼</div><input id="pairIn" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="連線密碼"><div class="card-err" id="pairErr" role="alert"></div>
     <div class="pairing-sub">每支手機只要輸入一次</div><button class="primary-btn" type="submit">連線</button><button class="secondary-btn" id="pairLater" type="button">先不連</button></form></div>
@@ -109,7 +115,7 @@
         <div id="qr-reader" class="qr-reader"></div>
       </div>
       <div class="scanner-hint" id="scannerHint">掃描成功後會自動返回主畫面並驗證</div>
-      <div class="scanner-ways"><button class="scanner-id" id="scanIdBtn" type="button">沒帶卡，掃身分證</button><button class="scanner-id" id="paperBtn" type="button">舊紙票拍照</button></div>
+      <div class="scanner-ways"><button class="scanner-id" id="scanIdBtn" type="button">沒帶卡，掃身分證</button><button class="scanner-id" id="typeIdBtn" type="button">沒帶卡，用打的</button><button class="scanner-id" id="paperBtn" type="button">舊紙票拍照</button></div>
     </div>
   </div>
 
@@ -165,6 +171,6 @@
   </div>
 
 
-  <script src="vendor/front/html5-qrcode.min.js" defer></script><script src="vendor/front/crypto-js.js" defer></script><script src="vendor/qrcode.js" defer></script><script src="_pages/index/js/config.js?v=19" defer></script><script src="_pages/index/js/rules.js?v=19" defer></script><script src="_pages/index/js/front-cloud.js?v=19" defer></script><script src="_pages/index/js/store.js?v=19" defer></script><script src="_pages/index/js/qr.js?v=19" defer></script><script src="_pages/index/js/idcard.js?v=19" defer></script><script src="_pages/index/js/front-cards.js?v=19" defer></script><script src="_pages/index/js/front-paper.js?v=19" defer></script><script src="_pages/index/js/front-boss.js?v=19" defer></script><script src="_pages/index/js/front-pair.js?v=19" defer></script><script src="_pages/index/js/front.js?v=19" defer></script>
+  <script src="vendor/front/html5-qrcode.min.js" defer></script><script src="vendor/front/crypto-js.js" defer></script><script src="vendor/qrcode.js" defer></script><script src="_pages/index/js/config.js?v=20" defer></script><script src="_pages/index/js/rules.js?v=20" defer></script><script src="_pages/index/js/front-cloud.js?v=20" defer></script><script src="_pages/index/js/store.js?v=20" defer></script><script src="_pages/index/js/qr.js?v=20" defer></script><script src="_pages/index/js/idcard.js?v=20" defer></script><script src="_pages/index/js/front-cards.js?v=20" defer></script><script src="_pages/index/js/front-paper.js?v=20" defer></script><script src="_pages/index/js/front-boss.js?v=20" defer></script><script src="_pages/index/js/front-pair.js?v=20" defer></script><script src="_pages/index/js/front.js?v=20" defer></script>
 </body>
 </html>

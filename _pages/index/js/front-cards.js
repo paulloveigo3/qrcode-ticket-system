@@ -9,7 +9,7 @@ const Cards = (() => {
   const byCard = async no => { const m = fresh(await store.memberByCard(no)); return m && m.cardNo === no ? m : others[no] ? blank(others[no]) : null; };
   const byOld = async no => Object.values(others).map(blank).find(m => m.oldCards.includes(no)) || await store.memberByOldCard(no) || null;
   const byPerson = async p => fresh(await store.memberByPerson(p)) || Object.values(others).map(blank).find(m => m.name === p.name && m.birth === p.birth && m.idNo === p.idNo) || null;
-  const open = () => $('card-modal').classList.contains('active');
+  const typing = () => $('find-modal').classList.contains('active'), open = () => $('card-modal').classList.contains('active') || typing();
   function shut() { job = null; $('card-modal').classList.remove('active'); $('card-modal').setAttribute('aria-hidden', 'true'); focusTrap(); }
   async function ask(title, person, old) {
     job = { person, old }; hideUserInfo(); $('cardTitle').textContent = title; $('cardErr').textContent = ''; $('cardNo').value = '';
@@ -34,7 +34,9 @@ const Cards = (() => {
   }
   // 登記憑證、連線碼在這裡處理；回傳 true 表示已經處理完
   async function take(raw) {
+    if (typing()) return true;
     if (open()) { save(raw); return true; }
+    if (R.idOk(raw)) { type(String(raw).trim().toUpperCase()); return true; }
     if (/^FTSET1\./.test(raw)) { const ok = Cloud.set(raw); ok ? playSuccessBeeps(2) : playErrorBeep(); hideUserInfo(); setDisplay(ok ? '雲端已接上' : '連線碼不對', ok ? 'success' : 'error'); if (ok) { performSystemCheck(); loadAgencyAesBootstrap(true, true); forceSync(); } focusTrap(); return true; }
     if (/^HYQ1\./.test(raw)) { const q = R.decodeAsk(raw); if (q) await found(q); else { playErrorBeep(); hideUserInfo(); setDisplayWithSubline('沒掃完整', '請再掃一次', 'error'); } focusTrap(); return true; }
     if (!/^HYK1\./i.test(raw)) return false;
@@ -60,7 +62,16 @@ const Cards = (() => {
   let idRun = 0, got = {}, votes = {};
   const reading = () => idRun > 0, video = () => document.querySelector('#qr-reader video');
   function stopId() { idRun = 0; $('scanIdBtn').setAttribute('aria-pressed', 'false'); $('scanIdBtn').textContent = '沒帶卡，掃身分證'; document.querySelector('.scanner-title').textContent = '請將 QR Code 對準框內'; }
-  const camReady = () => { $('scanIdBtn').hidden = !!job; }; // 正在掃新卡時不出現
+  // 掃不起來就用打的：只拿末四碼和生日去比對，完整號碼不存也不傳
+  function type(id = '') { hideUserInfo(); clearLastArmableTicket(); $('findId').value = id; $('findBirth').value = ''; $('findErr').textContent = ''; $('findSay').textContent = ''; $('find-modal').classList.add('active'); $('find-modal').setAttribute('aria-hidden', 'false'); $(id ? 'findBirth' : 'findId').focus(); }
+  function typed() { $('findId').value = $('findBirth').value = ''; $('find-modal').classList.remove('active'); $('find-modal').setAttribute('aria-hidden', 'true'); }
+  async function lookup() {
+    const id = $('findId').value.replace(/\s/g, '').toUpperCase(), birth = R.birthOf($('findBirth').value), last4 = id.slice(-4);
+    const wrong = id.length === 10 && !R.idOk(id) ? ['身分證號碼打錯了，請再對一次', 'findId'] : !/^\d{4}$/.test(last4) || (id.length !== 4 && id.length !== 10) ? ['請打完整號碼，或最後四個數字', 'findId'] : !birth ? ['生日不對，例如 75 年 3 月 12 日打 0750312', 'findBirth'] : null;
+    if (wrong) { $('findErr').textContent = wrong[0]; return $(wrong[1]).focus(); }
+    typed(); await found({ birth, last4, name: '' }); focusTrap();
+  }
+  const camReady = () => { $('scanIdBtn').hidden = $('typeIdBtn').hidden = !!job; }; // 正在掃新卡時不出現
   async function startId() {
     if (reading()) { stopId(); $('scannerHint').textContent = '掃描成功後會自動返回主畫面並驗證'; return; }
     const mine = idRun = Date.now(), say = t => { if (idRun === mine) $('scannerHint').textContent = t; }; got = {}; votes = {};
@@ -81,11 +92,12 @@ const Cards = (() => {
     hideUserInfo(); clearLastArmableTicket(); const all = new Map(Object.values(others).map(m => [m.id, blank(m)])); for (const m of await store.members()) all.set(m.id, fresh(m));
     const same = [...all.values()].filter(m => m.birth === p.birth && String(m.idNo).slice(-4) === p.last4), m = same.find(x => x.name === p.name) || (same.length === 1 ? same[0] : null);
     if (!m && !again && Cloud.on()) { setDisplay('查詢中', 'waiting'); await forceSync({ silent: true }); return found(p, true); } // 可能是別台剛發的
-    if (!m) { playErrorBeep(); setDisplayWithSubline('查無此卡號', p.name || '', 'error'); showUserInfo(R.roc(p.birth) + '　末四碼 ' + p.last4, '讀錯了就再掃一次；沒辦過請他登記'); return; }
+    if (!m && same.length > 1) { playErrorBeep(); setDisplayWithSubline('有兩位以上', '生日和末四碼都一樣', 'warning'); showUserInfo(same.map(x => x.name).join('、'), '請到 alphaUMa 用姓名查'); return; }
+    if (!m) { playErrorBeep(); setDisplayWithSubline('查無此卡號', p.name || '', 'error'); showUserInfo(R.roc(p.birth) + '　末四碼 ' + p.last4, p.name === '' ? '請核對生日和末四碼；沒辦過請他登記' : '讀錯了就再掃一次；沒辦過請他登記'); return; }
     const exp = R.expiry(m, cardDays()), dead = R.day() > exp, differ = p.name && p.name !== m.name; dead ? playErrorBeep() : playSuccessBeeps(1);
     setDisplayWithSubline(dead ? '洄游卡過期' : '已存在卡號', m.cardNo, dead ? 'error' : 'success'); showUserInfo(`${m.name} | ${R.roc(m.birth)}`, differ ? `證件讀到「${p.name}」，請核對姓名` : `到期日 ${exp}`); swap(m); if (!dead) enter(m);
   }
-  function init() { $('scanIdBtn').onclick = startId;  $('cardForm').onsubmit = e => { e.preventDefault(); save($('cardNo').value); }; $('cardCancel').onclick = shut; $('cardCam').onclick = () => openCamera(); }
+  function init() { $('scanIdBtn').onclick = startId; $('typeIdBtn').onclick = async () => { await closeCameraScanner(false); type(); }; $('findForm').onsubmit = e => { e.preventDefault(); lookup(); }; $('findCancel').onclick = () => { typed(); focusTrap(); }; $('findBirth').oninput = () => { const b = R.birthOf($('findBirth').value); $('findSay').textContent = b ? R.roc(b) : ''; $('findErr').textContent = ''; }; $('findId').oninput = () => { $('findErr').textContent = ''; }; $('cardForm').onsubmit = e => { e.preventDefault(); save($('cardNo').value); }; $('cardCancel').onclick = shut; $('cardCam').onclick = () => openCamera(); }
   const nameOf = no => (others[no] || {}).name || '';
   return { nameOf, reading, stopId, camReady, init, open, take, admit, cloud: m => { others = m; localStorage.setItem('ft_front_v1:members', JSON.stringify(m)); } };
 })();

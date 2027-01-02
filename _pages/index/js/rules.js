@@ -39,6 +39,12 @@
     return d.getMonth() === +m[2] - 1 && s <= day() && +m[1] >= 1900;
   }
   const roc = s => { const [y, m, d] = (s || '').split('-').map(Number); return y > 1911 ? `民國 ${y - 1911} 年 ${m} 月 ${d} 日` : s || ''; };
+  // 生日用數字打：0750312、75/3/12、19860312 都認得；看不懂或日期不存在回空的
+  function birthOf(v) {
+    const s = String(v || '').trim(), p = s.split(/[^\d]+/).filter(Boolean), d = s.replace(/\D/g, '');
+    const [y, m, n] = p.length === 3 ? p : d.length === 8 ? [d.slice(0, 4), d.slice(4, 6), d.slice(6)] : d.length === 7 || d.length === 6 ? [d.slice(0, -4), d.slice(-4, -2), d.slice(-2)] : [];
+    if (!n) return ''; const b = `${Number(y) < 200 ? Number(y) + 1911 : y}-${pad(Number(m))}-${pad(Number(n))}`; return birthOk(b) ? b : '';
+  }
   // 可不填的兩題；要改選項改這裡
   const JOBS = ['學生', '軍公教', '農林漁牧', '製造、營造', '商業、服務', '金融、保險', '資訊、科技', '醫療', '自由業', '家管', '退休', '其他'];
   const EDUS = ['國小以下', '國中', '高中職', '專科', '大學', '研究所以上'];
@@ -98,5 +104,5 @@
   }
   const expiry = (m, days) => addDays(m.appliedAt, days);
   const mask = s => { s = String(s || ''); return s.length < 7 ? s : s.slice(0, 3) + '•'.repeat(s.length - 6) + s.slice(-3); };
-  g.Rules = { TYPES, JOBS, EDUS, looksCard, pad, day, time, uid, addDays, cardNo, idOk, phone, checkPerson, roc, encodeVoucher, decodeVoucher, encodeAsk, decodeAsk, parseScan, expiry, mask };
+  g.Rules = { TYPES, JOBS, EDUS, looksCard, pad, day, time, uid, addDays, cardNo, idOk, birthOf, phone, checkPerson, roc, encodeVoucher, decodeVoucher, encodeAsk, decodeAsk, parseScan, expiry, mask };
 })(window);
