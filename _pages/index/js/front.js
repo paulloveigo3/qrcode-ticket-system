@@ -1851,7 +1851,7 @@ async function openCamera() {
 
     if (started) {
       state.scannerRunning = true;
-      if (state.scannerStatusEl) state.scannerStatusEl.textContent = '掃描成功後會自動返回主畫面並驗證';
+      if (state.scannerStatusEl) state.scannerStatusEl.textContent = '對準就會自動讀';
       Cards.camReady();
       addSystemLog('相機掃描已啟動');
     }
@@ -1871,7 +1871,7 @@ function onCameraScanFailure() {
 }
 
 async function onCameraScanSuccess(decodedText) {
-  if (state.cameraLocked || Cards.reading()) return; // 正在讀身分證時，不理背面的條碼
+  if (state.cameraLocked) return;
   state.cameraLocked = true;
 
   try {

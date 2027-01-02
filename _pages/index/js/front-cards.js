@@ -29,8 +29,8 @@ const Cards = (() => {
       r = await store.saveMember({ ...(old || {}), ...data, cardNo: no, oldCards: [...new Set([...(old ? [...old.oldCards, old.cardNo] : []), ...(oldCard ? [oldCard] : [])])].filter(x => x !== no), rids: [...((old && old.rids) || []), ...(rid ? [rid] : [])], registeredAt: at || (old && old.registeredAt) || now, appliedAt: R.day(), issuedAt: now, history: [...((old && old.history) || []), ...(old ? [{ cardNo: old.cardNo, from: old.appliedAt, to: R.day() }] : [])] });
     } catch (e) { if (job) job.busy = false; return bad('沒有存成功，請再試一次'); }
     if (job) job.busy = false; if (r.taken) return bad(`${no} 已經給${r.taken.name}了`); if (r.exists) return bad('這個人已經有卡，請重新掃一次');
-    shut(); if (rid && !state.localHistory.some(x => x.status === 'ok' && (x.code === no || r.row.oldCards.includes(x.code)))) { const n = getNowParts(); pushRecord({ code: no, time: n.time, fullTime: n.fullTime, status: 'ok', className: 'st-ok', kind: 'card', ticketCategory: 'RC' }, no); } // 登記完等於刷過一次
-    playSuccessBeeps(1); setDisplayWithSubline(old ? '換卡完成' : '發卡完成', old ? `${old.cardNo} 換成 ${no}` : no, 'success'); showUserInfo(p.name, no); addSystemLog(`${no} 已給${p.name}`, 'st-ok'); Cloud.on() ? soonSync(200) : forceSync({ silent: true });
+    shut(); const came = state.localHistory.some(x => x.status === 'ok' && (x.code === no || r.row.oldCards.includes(x.code))); if ((rid || old) && !came) { const n = getNowParts(); pushRecord({ code: no, time: n.time, fullTime: n.fullTime, status: 'ok', className: 'st-ok', kind: 'card', ticketCategory: 'RC' }, no); } // 登記完、換好新卡都等於刷過一次；今天用舊卡進過的不重算
+    playSuccessBeeps(1); setDisplayWithSubline(old ? '換卡完成' : '發卡完成', old ? `${old.cardNo} 換成 ${no}` : no, 'success'); showUserInfo(p.name, came ? '今天已經入館過，不重算' : rid || old ? '已入館' : no); addSystemLog(`${no} 已給${p.name}`, 'st-ok'); Cloud.on() ? soonSync(200) : forceSync({ silent: true });
   }
   // 登記憑證、連線碼在這裡處理；回傳 true 表示已經處理完
   async function take(raw) {
@@ -70,9 +70,9 @@ const Cards = (() => {
   }
   function enter(m, time) { const b = document.createElement('button'); b.id = 'cardEnter'; b.type = 'button'; b.textContent = '入館'; b.onclick = e => { e.stopPropagation(); const n = getNowParts(); admit(m.cardNo, m.cardNo, n.time, n.fullTime); }; $('displayCard').append(b); }
   // ---- 沒帶卡：讀身分證正面，用生日＋末四碼找人，再對姓名。照片只在這支手機上讀，不存也不傳 ----
-  let idRun = 0, got = {}, votes = {};
-  const reading = () => idRun > 0, video = () => document.querySelector('#qr-reader video');
-  function stopId() { idRun = 0; $('scanIdBtn').setAttribute('aria-pressed', 'false'); $('scanIdBtn').textContent = '沒帶卡，掃身分證'; document.querySelector('.scanner-title').textContent = '請將 QR Code 對準框內'; }
+  let idRun = 0;
+  const video = () => document.querySelector('#qr-reader video');
+  function stopId() { idRun = 0; }
   // 掃不起來就用打的：只拿末四碼和生日去比對，完整號碼不存也不傳
   function type(id = '') { hideUserInfo(); clearLastArmableTicket(); $('findId').value = id; $('findBirth').value = ''; $('findErr').textContent = ''; $('findSay').textContent = ''; listNames(); $('find-modal').classList.add('active'); $('find-modal').setAttribute('aria-hidden', 'false'); $(id ? 'findBirth' : 'findId').focus(); }
   function typed() { turn++; $('findList').replaceChildren(); $('findId').value = $('findBirth').value = ''; $('find-modal').classList.remove('active'); $('find-modal').setAttribute('aria-hidden', 'true'); }
@@ -97,22 +97,26 @@ const Cards = (() => {
     if (wrong) { $('findErr').textContent = wrong[0]; return $(wrong[1]).focus(); }
     typed(); await found({ birth, last4, name: '' }); focusTrap();
   }
-  const camReady = () => { $('scanIdBtn').hidden = $('typeIdBtn').hidden = !!job; }; // 正在掃新卡時不出現
-  async function startId() {
-    if (reading()) { stopId(); $('scannerHint').textContent = '掃描成功後會自動返回主畫面並驗證'; return; }
-    const mine = idRun = Date.now(), say = t => { if (idRun === mine) $('scannerHint').textContent = t; }; got = {}; votes = {};
-    $('scanIdBtn').setAttribute('aria-pressed', 'true'); $('scanIdBtn').textContent = '改掃 QR'; document.querySelector('.scanner-title').textContent = '身分證正面橫放，占滿畫面寬度'; say('準備中');
-    video()?.srcObject?.getVideoTracks()[0]?.applyConstraints({ width: { ideal: 1920 }, height: { ideal: 1080 } }).catch(() => {});
-    try { await IdCard.prepare(v => say('準備中 ' + Math.round(v * 100) + '%')); } catch { return say('這支手機不能讀身分證，請到 alphaUMa 用姓名查'); }
-    say('對準就會自動讀'); let extra = 0;
+  const camReady = () => { $('typeIdBtn').hidden = !!job; document.querySelector('.scanner-title').textContent = job ? '新卡的 QR 對準框內' : 'QR 或身分證正面，對準框內'; if (!job) readId(); }; // 正在掃新卡時只讀 QR
+  // 只取畫面上那個框附近的影像，不管相機給的是直的、橫的還是方的；大小輪流換，遠一點近一點都有機會
+  function framed(v, n) {
+    const b = v.getBoundingClientRect(), q = (document.getElementById('qr-shaded-region') || v).getBoundingClientRect(), k = Math.max(b.width / v.videoWidth, b.height / v.videoHeight), cx = (q.left + q.width / 2 - b.left - b.width / 2) / k + v.videoWidth / 2, cy = (q.top + q.height / 2 - b.top - b.height / 2) / k + v.videoHeight / 2;
+    const w = Math.min(v.videoWidth, b.width / k) * [1, .8][n % 2], h = Math.min(v.videoHeight, w * .72), x = Math.min(Math.max(0, cx - w / 2), v.videoWidth - w), y = Math.min(Math.max(0, cy - h / 2), v.videoHeight - h), z = Math.min(1, 1600 / w), c = document.createElement('canvas'); c.width = w * z; c.height = h * z; c.getContext('2d').drawImage(v, x, y, w, h, 0, 0, c.width, c.height); return c;
+  }
+  // 相機一打開就同時認 QR 和身分證，不用先選。QR 由掃描套件讀，先讀到哪個就用哪個
+  async function readId() {
+    const mine = idRun = Date.now(), nap = t => new Promise(r => setTimeout(r, t)), say = t => { if (idRun === mine) $('scannerHint').textContent = t; }, got = {}, votes = {}, from = Date.now();
+    video()?.srcObject?.getVideoTracks()[0]?.applyConstraints({ width: { ideal: 1440 }, height: { ideal: 1440 }, aspectRatio: { ideal: 1 }, advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); // 預設畫質太低，證件上的字會糊
+    const no = '身分證不能自動讀，請按「沒帶卡，用打的」';
+    try { await IdCard.prepare(v => say(`QR 可以掃了，身分證準備中 ${Math.round(v * 100)}%`)); } catch { return say(no); }
+    say('對準就會自動讀'); let extra = 0, n = 0;
     while (idRun === mine) {
-      const v = video(); if (!v || !v.videoWidth) { await new Promise(r => setTimeout(r, 200)); continue; }
-      const w = v.videoWidth, h = Math.min(v.videoHeight, w * .72), c = document.createElement('canvas'), k = Math.min(1, 1600 / w); c.width = w * k; c.height = h * k; c.getContext('2d').drawImage(v, 0, (v.videoHeight - h) / 2, w, h, 0, 0, c.width, c.height);
-      try { await IdCard.scan(c, new Set(['name', 'birth', 'last4']), (key, val, conf) => { const q = votes[key] ||= {}; q[val] = (q[val] || 0) + (conf >= .97 ? 2 : 1); if (q[val] >= 2 && !got[key]) got[key] = val; }); } catch { return say('這支手機不能讀身分證，請到 alphaUMa 用姓名查'); }
+      const v = video(); if (!v || !v.videoWidth) { await nap(200); continue; }
+      try { await IdCard.scan(framed(v, n++), new Set(['name', 'birth', 'last4']), (key, val, conf) => { const q = votes[key] ||= {}; q[val] = (q[val] || 0) + (conf >= .97 ? 2 : 1); if (q[val] >= 2 && !got[key]) { got[key] = val; navigator.vibrate?.(40); } }); } catch { return say(no); }
       if (idRun !== mine) return; if (got.birth && got.last4 && (got.name || ++extra > 2)) break;
-      say(got.birth || got.last4 ? '讀到一部分，再停一下' : '對準就會自動讀'); await new Promise(r => setTimeout(r, 80));
+      say(got.birth && !got.last4 ? '讀到生日，還差身分證號碼' : got.last4 && !got.birth ? '讀到號碼，還差生日' : Date.now() - from > 12000 ? '讀不到就按「沒帶卡，用打的」' : '對準就會自動讀'); await nap(200);
     }
-    if (idRun !== mine) return; const p = { ...got }; await closeCameraScanner(false); found(p);
+    if (idRun !== mine) return; await closeCameraScanner(false); found({ ...got });
   }
   async function found(p, again) {
     hideUserInfo(); clearLastArmableTicket(); const same = (await everyone()).filter(m => m.birth === p.birth && String(m.idNo).slice(-4) === p.last4), m = same.find(x => x.name === p.name) || (same.length === 1 ? same[0] : null);
@@ -122,7 +126,7 @@ const Cards = (() => {
     const exp = R.expiry(m, cardDays()), dead = R.day() > exp, differ = p.name && p.name !== m.name; dead ? playErrorBeep() : playSuccessBeeps(1);
     setDisplayWithSubline(dead ? '洄游卡過期' : '已存在卡號', m.cardNo, dead ? 'error' : 'success'); showUserInfo(`${m.name} | ${R.roc(m.birth)}`, differ ? `證件讀到「${p.name}」，請核對姓名` : `到期日 ${exp}`); swap(m); if (!dead) enter(m);
   }
-  function init() { $('scanIdBtn').onclick = startId; $('typeIdBtn').onclick = async () => { await closeCameraScanner(false); type(); }; $('findForm').onsubmit = e => { e.preventDefault(); lookup(); }; $('findCancel').onclick = () => { typed(); focusTrap(); }; $('findBirth').oninput = () => { const b = R.birthOf($('findBirth').value); $('findSay').textContent = b ? R.roc(b) : ''; $('findErr').textContent = ''; }; $('findId').oninput = () => { $('findErr').textContent = ''; listNames(); }; $('cardForm').onsubmit = e => { e.preventDefault(); save($('cardNo').value); }; $('cardCancel').onclick = shut; $('cardCam').onclick = () => openCamera(); }
+  function init() { $('typeIdBtn').onclick = async () => { await closeCameraScanner(false); type(); }; $('findForm').onsubmit = e => { e.preventDefault(); lookup(); }; $('findCancel').onclick = () => { typed(); focusTrap(); }; $('findBirth').oninput = () => { const b = R.birthOf($('findBirth').value); $('findSay').textContent = b ? R.roc(b) : ''; $('findErr').textContent = ''; }; $('findId').oninput = () => { $('findErr').textContent = ''; listNames(); }; $('cardForm').onsubmit = e => { e.preventDefault(); save($('cardNo').value); }; $('cardCancel').onclick = shut; $('cardCam').onclick = () => openCamera(); }
   const nameOf = no => (others[no] || {}).name || '';
-  return { nameOf, type, reading, stopId, camReady, init, open, take, admit, cloud: m => { others = m; localStorage.setItem('ft_front_v1:members', JSON.stringify(m)); } };
+  return { nameOf, type, stopId, camReady, init, open, take, admit, cloud: m => { others = m; localStorage.setItem('ft_front_v1:members', JSON.stringify(m)); } };
 })();

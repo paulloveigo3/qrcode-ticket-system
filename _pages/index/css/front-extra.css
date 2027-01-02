@@ -21,3 +21,5 @@
 
 .find-row[hidden],.find-list[hidden],#findGo[hidden]{display:none}.find-list{max-height:min(46vh,380px);overflow:auto;margin-bottom:12px;text-align:left;color:#222}.find-list>div{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e3e3e3}.find-list>div>div{flex:1;min-width:0;display:grid;gap:2px}.find-list b{font-size:1.1rem;overflow-wrap:anywhere}.find-list span{font-size:.85rem;color:#555}.find-list p{margin:10px 0;color:#555}.find-list button{flex:none;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:#6c63ff;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 #cardArm{position:absolute;right:10px;bottom:10px;padding:8px 16px;border-radius:20px;background:var(--glass);border:1px solid var(--glass-border);color:var(--text-main);font-size:.85rem;cursor:pointer}.display-card:has(#cardArm){padding-bottom:54px;flex-shrink:0}
+/* 相機畫面多高，框就多高；整塊放在中間。以前框被拉長，照著框放證件會放到畫面外 */
+.scanner-modal .scanner-reader-wrap{display:grid;align-items:center}.scanner-reader-wrap .qr-reader{height:auto}
