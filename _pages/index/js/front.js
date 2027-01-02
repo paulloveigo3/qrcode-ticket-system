@@ -892,7 +892,7 @@ function showUserInfo(line1, line2) {
 }
 
 function hideUserInfo() {
-  document.getElementById('cardSwap')?.remove(); document.getElementById('cardEnter')?.remove(); document.getElementById('bossForce')?.remove();
+  document.getElementById('cardSwap')?.remove(); document.getElementById('cardEnter')?.remove(); document.getElementById('cardArm')?.remove(); document.getElementById('bossForce')?.remove();
   if (!els.userInfoBox) return;
   els.userInfoBox.hidden = true;
   els.userInfoLine1.innerText = '--';
@@ -1860,6 +1860,7 @@ async function openCamera() {
     await closeCameraScanner(false);
     reportClientError(`[相機啟動失敗] ${error.message}`, error.stack || '');
     window.alert(`無法開啟相機：${error.message}`);
+    if (!Cards.open()) Cards.type(); // 相機壞了也能用打的查洄游卡
   } finally {
     state.cameraLocked = false;
   }
